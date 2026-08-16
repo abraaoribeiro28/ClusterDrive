@@ -11,6 +11,14 @@
 ])
 
 @php
+    use App\Services\DriveService;
+
+    $driveService = new DriveService();
+
+    $drivesQuotes = $driveService->getStorageTotals();
+
+
+
     $gb = fn ($n) => number_format($n, 1, ',', '.') . ' GB';
 
     $accounts = collect($accounts)->map(function ($a) use ($quotaGb) {
@@ -66,46 +74,32 @@
 
     <div class="flex items-center justify-between px-5 pt-4 pb-2.5">
         <span class="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted">Contas conectadas</span>
-        <span class="font-mono text-[11px] text-faint">{{ $accounts->count() }}</span>
+        <span class="font-mono text-[11px] text-faint">{{ $drivesQuotes['totalAccounts']}}</span>
     </div>
 
     <div class="flex-1 min-h-0 overflow-y-auto px-3 pb-1 flex flex-col gap-0.5">
-        @foreach ($accounts as $acc)
+        @foreach ($drivesQuotes['drivesQuotas'] as $email => $drive)
             <button type="button" class="flex flex-col gap-1.5 px-2.5 py-2.25 rounded-[9px] cursor-pointer transition-colors hover:bg-hover">
                 <div class="flex items-center gap-2.25 w-full">
-                    <span class="size-2 shrink-0 rounded-sm" style="background: {{ $acc['color'] }}"></span>
-                    <span class="flex-1 min-w-0 truncate text-left text-xs font-medium">{{ $acc['short'] }}</span>
-                    <span class="font-mono text-[10.5px] {{ $acc['pctClass'] }}">{{ round($acc['pct']) }}%</span>
+                    <span class="size-2 shrink-0 rounded-sm" style="background: {{ $drive['color'] }}"></span>
+                    <span class="flex-1 min-w-0 truncate text-left text-xs font-medium">{{ str_replace('@gmail.com', '', $email) }}</span>
+                    <span class="font-mono text-[10.5px]">{{ round($drive['percent_used_individually']) }}%</span>
                 </div>
                 <flux:progress
-                    :value="$acc['pct']"
+                    :value="$drive['percent_used_individually']"
                     class="h-1! bg-track!"
-                    style="--flux-progress-color: {{ $acc['color'] }}"
+                    style="--flux-progress-color: {{ $drive['color'] }}"
                 />
             </button>
         @endforeach
 
         <flux:button
+            :href="route('google.redirect')"
             variant="ghost"
             icon="plus"
             class="mt-1.5 justify-start! h-auto! px-2.5! py-2.25! rounded-lg! border! border-dashed! border-line! text-brand! text-xs! font-medium!"
         >
             Conectar nova conta
         </flux:button>
-    </div>
-
-    <div class="border-t border-divider px-5 pt-3.5 pb-4 flex flex-col gap-2.25">
-        <div class="flex items-baseline justify-between">
-            <span class="text-xs font-semibold uppercase tracking-[0.07em] text-muted">Pool total</span>
-            <span class="font-mono text-xs text-subtle">{{ round($poolPct) }}%</span>
-        </div>
-        <div class="flex gap-0.5 h-1.5 rounded-sm bg-track overflow-hidden">
-            @foreach ($accounts as $acc)
-                <div class="h-full" style="width: {{ $acc['used'] / $poolCap * 100 }}%; background: {{ $acc['color'] }}" title="{{ $acc['email'] }}"></div>
-            @endforeach
-        </div>
-        <div class="text-xs text-subtle">
-            <span class="font-mono font-semibold text-ink">{{ $gb($poolUsed) }}</span> de {{ $gb($poolCap) }}
-        </div>
     </div>
 </flux:sidebar>
