@@ -12,7 +12,7 @@
         $cursor += $width;
 
         return $stop;
-    }, $drivesQuotas);
+    }, $drivesQuotas['drivesQuotas']);
 
     $stops[] = "oklch(0.935 0.004 258) {$cursor}% 100%";
 
@@ -20,7 +20,7 @@
 
     // stats
     $stats = [
-        ['label' => 'Contas', 'value' => $totalAccounts],
+        ['label' => 'Contas', 'value' => $drivesQuotas['totalAccounts']],
         ['label' => 'Capacidade', 'value' => $driveService->formatBytes($totalStorageQuota)],
         ['label' => 'Disponível', 'value' => $driveService->formatBytes($totalStorageFree)],
     ];
@@ -59,7 +59,7 @@
                     </div>
 
                     <div class="flex gap-0.75 h-3.5 rounded-[5px] bg-divider overflow-hidden">
-                        @foreach ($drivesQuotas as $email => $drive)
+                        @foreach ($drivesQuotas['drivesQuotas'] as $email => $drive)
                             <div
                                 class="h-full"
                                 style="width: {{ $drive['percent_used_total'] }}%; background: {{ $drive['color'] }};"
@@ -90,7 +90,7 @@
 
             {{-- cards por conta --}}
             <section class="grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-3.5">
-                @foreach ($drivesQuotas as $email => $drive)
+                @foreach ($drivesQuotas['drivesQuotas'] as $email => $drive)
                     @php
                         $status = $drive['percent_used_individually'] >= 90 ? 'quase cheio' : ($drive['percent_used_individually'] >= 75 ? 'atenção' : 'saudável');
                     @endphp
@@ -114,14 +114,14 @@
 
                             <div class="flex flex-col gap-1.75">
                                 <div class="flex items-baseline justify-between">
-                                    <span class="font-mono text-[19px] font-semibold tracking-[-0.03em]">{{ $driveService->formatBytes($drive['usage']) }}</span>
-                                    <span class="text-[11.5px] text-muted">de {{ $driveService->formatBytes($drive['limit']) }}</span>
+                                    <span class="font-mono text-[19px] font-semibold tracking-[-0.03em]">{{ $drive['formated']['usage'] }}</span>
+                                    <span class="text-[11.5px] text-muted">de {{ $drive['formated']['limit'] }}</span>
                                 </div>
 
                                 <flux:progress :value="$drive['percent_used_individually']" color="{{ $drive['color'] }}" />
                                 <div class="flex items-center justify-between font-mono text-[11.5px]">
                                     <span>{{ round($drive['percent_used_individually']) }}% usado</span>
-                                    <span class="text-muted">{{ $driveService->formatBytes($drive['free']) }} livres</span>
+                                    <span class="text-muted">{{ $drive['formated']['free'] }} livres</span>
                                 </div>
                             </div>
 
