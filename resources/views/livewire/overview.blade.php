@@ -1,0 +1,138 @@
+@php
+    use App\Services\DriveService;
+
+    $driveService = new DriveService();
+
+    // donut
+    $cursor = 0;
+
+    $stops = array_map(function ($drive) use (&$cursor) {
+        $width = $drive['percent_used_total'];
+        $stop = "{$drive['color']} {$cursor}% " . ($cursor + $width) . '%';
+        $cursor += $width;
+
+        return $stop;
+    }, $drivesQuotas);
+
+    $stops[] = "oklch(0.935 0.004 258) {$cursor}% 100%";
+
+    $stops = implode(', ', $stops);
+
+    // stats
+    $stats = [
+        ['label' => 'Contas', 'value' => $totalAccounts],
+        ['label' => 'Capacidade', 'value' => $driveService->formatBytes($totalStorageQuota)],
+        ['label' => 'Disponível', 'value' => $driveService->formatBytes($totalStorageFree)],
+    ];
+@endphp
+
+<div class="flex flex-col h-full min-h-0">
+
+    <header class="shrink-0 h-16 px-6 flex items-center gap-4.5 bg-white border-b border-line">
+        <div class="flex flex-col gap-px min-w-32.5">
+            <div class="font-semibold tracking-[-0.022em]">Visão geral</div>
+        </div>
+
+        <div class="flex-1 max-w-100 ml-auto">
+            <flux:input size="sm" icon="magnifying-glass" placeholder="Buscar em todas as contas…" />
+        </div>
+
+        <flux:button size="sm" variant="primary" icon="arrow-up-tray">
+            Enviar arquivos
+        </flux:button>
+    </header>
+
+    <div class="flex-1 overflow-y-auto">
+        <div class="px-6 pt-5.5 pb-8 flex flex-col gap-4">
+
+            {{-- indicadores --}}
+            <section class="bg-white border border-line rounded-2xl px-6 py-5.5 grid grid-cols-[1fr_168px] gap-7.5">
+                <div class="flex flex-col gap-4 min-w-0">
+                    <div class="flex flex-wrap items-baseline justify-between gap-4">
+                        <div class="flex items-baseline gap-2.5">
+                            <span class="font-mono text-[34px] font-bold tracking-[-0.04em]">{{ $driveService->formatBytes($totalStorageUsage) }}</span>
+                            <span class="text-sm text-subtle">usados de {{ $driveService->formatBytes($totalStorageQuota) }}</span>
+                        </div>
+                        <span class="text-[12.5px] text-subtle">
+                            <span class="font-mono font-semibold text-[oklch(0.46_0.13_155)]">{{ $driveService->formatBytes($totalStorageFree) }}</span> livres
+                        </span>
+                    </div>
+
+                    <div class="flex gap-0.75 h-3.5 rounded-[5px] bg-divider overflow-hidden">
+                        @foreach ($drivesQuotas as $email => $drive)
+                            <div
+                                class="h-full"
+                                style="width: {{ $drive['percent_used_total'] }}%; background: {{ $drive['color'] }};"
+                            ></div>
+                        @endforeach
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-px bg-track border border-track rounded-xl overflow-hidden">
+                        @foreach ($stats as $st)
+                            <div class="bg-white px-3.5 py-3 flex flex-col gap-0.75">
+                                <span class="text-[10px] font-semibold uppercase tracking-[0.06em] text-faint">{{ $st['label'] }}</span>
+                                <span class="font-mono text-[17px] font-semibold tracking-tight whitespace-nowrap">{{ $st['value'] }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center justify-center gap-3">
+                    <div class="relative size-32 rounded-full" style="background: conic-gradient({{ $stops }})">
+                        <div class="absolute inset-5 rounded-full bg-white flex flex-col items-center justify-center">
+                            <span class="font-mono text-xl font-bold tracking-[-0.03em]">{{ $totalStorageQuota ? round(($totalStorageUsage / $totalStorageQuota) * 100, 2) : 0 }}%</span>
+                            <span class="text-[10px] text-faint tracking-[0.02em]">ocupado</span>
+                        </div>
+                    </div>
+                    <span class="text-[11px] text-faint">uso por conta</span>
+                </div>
+            </section>
+
+            {{-- cards por conta --}}
+            <section class="grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-3.5">
+                @foreach ($drivesQuotas as $email => $drive)
+                    @php
+                        $status = $drive['percent_used_individually'] >= 90 ? 'quase cheio' : ($drive['percent_used_individually'] >= 75 ? 'atenção' : 'saudável');
+                    @endphp
+                    <div class="bg-white border border-line rounded-[14px] overflow-hidden flex flex-col">
+                        <div class="h-0.75" style="background: {{ $drive['color'] }}"></div>
+                        <div class="px-4 pt-3.75 pb-4 flex flex-col gap-3.25">
+                            <div class="flex items-start justify-between gap-2.5">
+                                <div class="flex flex-col gap-0.5 min-w-0">
+                                    <span class="truncate text-[13.5px] font-semibold tracking-[-0.012em]">{{ str_replace('@gmail.com', '', $email), }}</span>
+                                    <span class="font-mono text-[11px] text-faint">{{ strstr($email, '@') }}</span>
+                                </div>
+
+                                @if($status === 'quase cheio')
+                                    <flux:badge rounded color="red" size="sm">{{ $status }}</flux:badge>
+                                @elseif($status === 'atenção')
+                                    <flux:badge rounded color="yellow" size="sm">{{ $status }}</flux:badge>
+                                @else
+                                    <flux:badge rounded color="green" size="sm">{{ $status }}</flux:badge>
+                                @endif
+                            </div>
+
+                            <div class="flex flex-col gap-1.75">
+                                <div class="flex items-baseline justify-between">
+                                    <span class="font-mono text-[19px] font-semibold tracking-[-0.03em]">{{ $driveService->formatBytes($drive['usage']) }}</span>
+                                    <span class="text-[11.5px] text-muted">de {{ $driveService->formatBytes($drive['limit']) }}</span>
+                                </div>
+
+                                <flux:progress :value="$drive['percent_used_individually']" color="{{ $drive['color'] }}" />
+                                <div class="flex items-center justify-between font-mono text-[11.5px]">
+                                    <span>{{ round($drive['percent_used_individually']) }}% usado</span>
+                                    <span class="text-muted">{{ $driveService->formatBytes($drive['free']) }} livres</span>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-1.5 pt-0.5">
+                                <flux:button size="sm" class="flex-1 cursor-pointer">Ver arquivos</flux:button>
+                                <flux:button size="sm" square class="cursor-pointer" icon="ellipsis-horizontal" />
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </section>
+        </div>
+    </div>
+</div>
