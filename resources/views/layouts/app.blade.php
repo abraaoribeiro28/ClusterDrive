@@ -12,7 +12,6 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
         @livewireStyles
-        @fluxAppearance
     </head>
     <body class="min-h-dvh bg-canvas text-ink text-sm tracking-[-0.005em] antialiased">
         <x-app-sidebar />
