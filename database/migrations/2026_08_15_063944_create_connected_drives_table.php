@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('access_token');
             $table->string('refresh_token');
             $table->string('expires_in');
+            $table->string('color', 7);
             $table->timestamps();
         });
     }

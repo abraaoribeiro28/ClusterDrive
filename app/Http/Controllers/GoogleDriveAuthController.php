@@ -33,6 +33,7 @@ class GoogleDriveAuthController extends Controller
                     'access_token' => $accessToken,
                     'refresh_token' => $refreshToken,
                     'expires_in' => $googleUser->expiresIn,
+                    'color' => ConnectedDrive::generateColor()
                 ]
             );
 
