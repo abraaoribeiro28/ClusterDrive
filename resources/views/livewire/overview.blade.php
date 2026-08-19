@@ -37,9 +37,11 @@
             <flux:input size="sm" icon="magnifying-glass" placeholder="Buscar em todas as contas…" />
         </div>
 
-        <flux:button size="sm" variant="primary" icon="arrow-up-tray">
-            Enviar arquivos
-        </flux:button>
+        <flux:modal.trigger name="uploader">
+            <flux:button size="sm" variant="primary" icon="arrow-up-tray" class="cursor-pointer">
+                Enviar arquivos
+            </flux:button>
+        </flux:modal.trigger>
     </header>
 
     <div class="flex-1 overflow-y-auto">
@@ -135,4 +137,6 @@
             </section>
         </div>
     </div>
+
+    <livewire:archive-upload-modal :drivesQuotas="$drivesQuotas"/>
 </div>
