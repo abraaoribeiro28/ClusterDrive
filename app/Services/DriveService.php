@@ -3,62 +3,98 @@
 namespace App\Services;
 
 use App\Models\ConnectedDrive;
+use Google\Client;
 use Google\Service\Drive;
-use Google\Service\Drive\DriveFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class DriveService
 {
-    private function getGoogleService(string $access_token, string $refresh_token): Drive
+    private function token(ConnectedDrive $drive): string
     {
-        $client = new \Google\Client();
-        $client->setClientId(config('services.google.client_id'));
-        $client->setClientSecret(config('services.google.client_secret'));
-        $client->setAccessToken($access_token);
+        return Cache::remember("drive_token_{$drive->id}", 3300, function () use ($drive) {
+            $client = new Client;
+            $client->setClientId(config('services.google.client_id'));
+            $client->setClientSecret(config('services.google.client_secret'));
 
-        if ($client->isAccessTokenExpired()) {
-            $client->fetchAccessTokenWithRefreshToken($refresh_token);
-            $newToken = $client->getAccessToken();
-            ConnectedDrive::where('access_token', $access_token)->update(['access_token' => $newToken]);
-        }
+            $token = $client->fetchAccessTokenWithRefreshToken($drive->refresh_token);
+
+            if (isset($token['error'])) {
+                throw new \RuntimeException("Falha ao renovar o token de {$drive->email}: {$token['error']}");
+            }
+
+            $drive->update(['access_token' => $token['access_token']]);
+
+            return $token['access_token'];
+        });
+    }
+
+    private function getGoogleService(ConnectedDrive $drive): Drive
+    {
+        $client = new Client;
+        $client->setAccessToken($this->token($drive));
 
         return new Drive($client);
+    }
+
+    public function openUploadSession(ConnectedDrive $drive, string $name, int $size, string $mime): string
+    {
+        $response = Http::withToken($this->token($drive))
+            ->withHeaders([
+                'X-Upload-Content-Type' => $mime,
+                'X-Upload-Content-Length' => $size,
+                'Origin' => request()->getSchemeAndHttpHost(),
+            ])
+            ->post('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable', [
+                'name' => $name,
+            ]);
+
+        $response->throw();
+
+        $uri = $response->header('Location');
+
+        if (! $uri) {
+            throw new \RuntimeException("O Google não devolveu a session URI para {$name}.");
+        }
+
+        return $uri;
     }
 
     public function getStorageTotals()
     {
         return Cache::remember('storageTotals', 3600, function () {
-            $connectedDrives = ConnectedDrive::select(['email', 'access_token', 'refresh_token', 'color'])->get();
+            $connectedDrives = ConnectedDrive::select(['id', 'email', 'access_token', 'refresh_token', 'color'])->get();
 
             $limit = $usage = 0;
             $drivesQuotas = [];
 
-            try {
-                foreach ($connectedDrives as $drive) {
-                    $quota = $this->getDriveStorageQuota($drive->access_token, $drive->refresh_token);
+            foreach ($connectedDrives as $drive) {
+                try {
+                    $quota = $this->getDriveStorageQuota($drive);
+                } catch (\Exception $e) {
+                    Log::error("Erro ao buscar quota do drive {$drive->email}: ".$e->getMessage());
 
-                    $driveLimit = $quota['limit'] ?? 0;
-                    $driveUsage = $quota['usage'] ?? 0;
-
-                    $limit += $driveLimit;
-                    $usage += $driveUsage;
-
-                    $drivesQuotas[$drive['email']] = [
-                        'limit' => $driveLimit,
-                        'usage' => $driveUsage,
-                        'free' => $quota['free'],
-                        'color' => $drive['color'],
-                        'formated' => [
-                            'limit' => $this->formatBytes($driveLimit),
-                            'usage' => $this->formatBytes($driveUsage),
-                            'free' => $this->formatBytes($quota['free']),
-                        ]
-                    ];
-                    $drivesQuotas[$drive->email]['color'] = $drive['color'];
+                    continue;
                 }
-            } catch (\Exception $e) {
-                Log::error("Erro ao buscar quota do drive {$drive->email}: " . $e->getMessage());
+
+                $driveLimit = $quota['limit'] ?? 0;
+                $driveUsage = $quota['usage'] ?? 0;
+
+                $limit += $driveLimit;
+                $usage += $driveUsage;
+
+                $drivesQuotas[$drive->email] = [
+                    'limit' => $driveLimit,
+                    'usage' => $driveUsage,
+                    'free' => $quota['free'],
+                    'color' => $drive->color,
+                    'formated' => [
+                        'limit' => $this->formatBytes($driveLimit),
+                        'usage' => $this->formatBytes($driveUsage),
+                        'free' => $this->formatBytes($quota['free']),
+                    ],
+                ];
             }
 
             foreach ($drivesQuotas as $email => $quota) {
@@ -74,16 +110,16 @@ class DriveService
                 'totals' => [
                     'limit' => $limit,
                     'usage' => $usage,
-                    'free'  => $limit - $usage,
+                    'free' => $limit - $usage,
                 ],
-                'drivesQuotas' => $drivesQuotas
+                'drivesQuotas' => $drivesQuotas,
             ];
         });
     }
 
-    public function getDriveStorageQuota(string $access_token, string $refresh_token): array
+    public function getDriveStorageQuota(ConnectedDrive $drive): array
     {
-        $service = $this->getGoogleService($access_token, $refresh_token);
+        $service = $this->getGoogleService($drive);
 
         $about = $service->about->get(['fields' => 'storageQuota']);
         $quota = $about->getStorageQuota();
@@ -108,46 +144,6 @@ class DriveService
 
         $bytes /= (1 << (10 * $pow));
 
-        return number_format($bytes, $precision, ',', '.') . ' ' . $units[$pow];
-    }
-
-    public function uploadFiles(array $files, string $access_token, string $refresh_token)
-    {
-        $service = $this->getGoogleService($access_token, $refresh_token);
-        $responses = [];
-
-        foreach ($files as $file) {
-            try {
-                $path = $file->getRealPath();
-                $name = $file->getClientOriginalName();
-
-                $fileMetadata = new DriveFile(['name' => $name]);
-
-                $content = file_get_contents($path);
-                $mimeType = mime_content_type($path);
-
-                $fileCreated = $service->files->create($fileMetadata, [
-                    'mimeType' => $mimeType,
-                    'data' => $content,
-                    'uploadType' => 'multipart',
-                    'fields' => 'id, name, webViewLink',
-                ]);
-
-                $responses[] = [
-                    'success' => true,
-                    'name' => $name,
-                    'id' => $fileCreated->id,
-                    'link' => $fileCreated->webViewLink,
-                ];
-            } catch (\Exception $e) {
-                Log::error("Erro no upload do arquivo {$name}: " . $e->getMessage());
-                $responses[] = [
-                    'success' => false,
-                    'name'    => $name,
-                    'error'   => $e->getMessage()
-                ];
-            }
-        }
-        return $responses;
+        return number_format($bytes, $precision, ',', '.').' '.$units[$pow];
     }
 }

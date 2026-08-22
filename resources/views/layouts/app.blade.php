@@ -20,6 +20,8 @@
             {{ $slot }}
         </flux:main>
 
+        <livewire:upload-tray />
+
         <flux:toast />
 
         @livewireScripts

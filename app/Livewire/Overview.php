@@ -2,19 +2,21 @@
 
 namespace App\Livewire;
 
-use App\Models\ConnectedDrive;
-use Illuminate\Support\Facades\Log;
+use App\Services\DriveService;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Component;
-use App\Services\DriveService;
 
 #[Layout('layouts::app')]
 class Overview extends Component
 {
     public int $totalStorageQuota;
+
     public int $totalStorageUsage;
+
     public int $totalStorageFree;
+
     public array $drivesQuotas = [];
 
     public function mount(DriveService $driveService): void
@@ -24,6 +26,12 @@ class Overview extends Component
         $this->totalStorageQuota = $this->drivesQuotas['totals']['limit'];
         $this->totalStorageUsage = $this->drivesQuotas['totals']['usage'];
         $this->totalStorageFree = $this->totalStorageQuota - $this->totalStorageUsage;
+    }
+
+    #[On('uploads-finished')]
+    public function refreshTotals(DriveService $driveService): void
+    {
+        $this->mount($driveService);
     }
 
     public function render(): View

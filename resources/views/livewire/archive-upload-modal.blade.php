@@ -18,6 +18,14 @@
                     return b.toFixed(1).replace('.', ',') + ' ' + u[i];
                 },
                 ext(name) { return (name.split('.').pop() || '?').toUpperCase().slice(0, 4) },
+                start() {
+                    window.dispatchEvent(new CustomEvent('clusterdrive-upload', {
+                        detail: { files: this.files, target: this.target },
+                    }));
+
+                    this.files = [];
+                    $flux.modal('uploader').close();
+                },
             }"
     >
         <div class="flex items-start justify-between px-6 pt-5.25 pb-3.75 border-b border-divider">
@@ -48,7 +56,7 @@
                     x-on:dragleave.prevent="over = false"
                     x-on:drop.prevent="over = false; add($event.dataTransfer.files)"
                 >
-                    <input type="file" multiple class="sr-only" wire:model.live="files" x-on:change="add($event.target.files); $event.target.value = ''">
+                    <input type="file" multiple class="sr-only" x-on:change="add($event.target.files); $event.target.value = ''">
                     <span class="size-11 rounded-xl bg-white border border-line flex items-center justify-center text-subtle">
                             <flux:icon.arrow-up-tray variant="mini" />
                         </span>
@@ -57,7 +65,6 @@
                             <span class="text-[12.5px] text-subtle">O destino é decidido pelo espaço livre de cada conta</span>
                         </span>
                 </label>
-                <flux:error name="files" />
             </div>
 
              selecionados
@@ -142,7 +149,9 @@
                 <flux:modal.close>
                     <flux:button size="sm" class="cursor-pointer">Cancelar</flux:button>
                 </flux:modal.close>
-                <flux:button wire:click="uploadFiles" size="sm" variant="primary" class="cursor-pointer">Iniciar envio</flux:button>
+                <flux:button x-on:click="start()" ::disabled="!files.length" size="sm" variant="primary" class="cursor-pointer">
+                    Iniciar envio
+                </flux:button>
             </div>
         </div>
     </div>
