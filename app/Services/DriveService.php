@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ConnectedDrive;
+use Carbon\Carbon;
 use Google\Client;
 use Google\Service\Drive;
 use Illuminate\Support\Facades\Cache;
@@ -145,5 +146,47 @@ class DriveService
         $bytes /= (1 << (10 * $pow));
 
         return number_format($bytes, $precision, ',', '.').' '.$units[$pow];
+    }
+
+    public function listFiles(int $perDrive = 100): array
+    {
+        return Cache::remember('driveFiles', 300, function () use ($perDrive) {
+            $files = [];
+
+            $connectedDrives = ConnectedDrive::select(['id', 'email', 'access_token', 'refresh_token', 'color'])->get();
+
+            foreach ($connectedDrives as $drive) {
+                try {
+                    $response = $this->getGoogleService($drive)->files->listFiles([
+                        'q' => "trashed = false and mimeType != 'application/vnd.google-apps.folder'",
+                        'orderBy' => 'modifiedTime desc',
+                        'pageSize' => $perDrive,
+                        'fields' => 'files(id,name,size,modifiedTime)',
+                    ]);
+                } catch (\Exception $e) {
+                    Log::error("Erro ao listar arquivos do drive {$drive->email}: ".$e->getMessage());
+                    continue;
+                }
+
+                foreach ($response->getFiles() as $file) {
+                    $modifiedAt = Carbon::parse($file->getModifiedTime());
+
+                    $files[] = [
+                        'id' => $file->getId(),
+                        'name' => $file->getName(),
+                        'ext' => strtoupper(pathinfo($file->getName(), PATHINFO_EXTENSION)) ?: '—',
+                        'size' => $file->getSize() ? $this->formatBytes($file->getSize(), 1) : '—',
+                        'modified' => $modifiedAt->locale('pt_BR')->isoFormat('DD MMM YYYY'),
+                        'modified_at' => $modifiedAt->getTimestamp(),
+                        'email' => $drive->email,
+                        'color' => $drive->color,
+                    ];
+                }
+            }
+
+            usort($files, fn ($a, $b) => $b['modified_at'] <=> $a['modified_at']);
+
+            return $files;
+        });
     }
 }

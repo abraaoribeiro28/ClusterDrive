@@ -38,7 +38,7 @@
 
     $nav = [
         ['label' => 'Visão geral', 'href' => route('dashboard.overview'), 'current' => request()->routeIs('dashboard.overview'), 'count' => null],
-        ['label' => 'Arquivos', 'href' => '#', 'current' => false, 'count' => $fileCount],
+        ['label' => 'Arquivos', 'href' => route('dashboard.files'), 'current' => request()->routeIs('dashboard.files'), 'count' => null],
         ['label' => 'Contas', 'href' => '#', 'current' => false, 'count' => (string) $accounts->count()],
     ];
 @endphp
