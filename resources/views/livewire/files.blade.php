@@ -20,6 +20,22 @@
                 wire:model.live.debounce.300ms="search"
             />
         </div>
+
+        <div class="flex items-center gap-0.5 p-0.75 rounded-[10px] bg-hover">
+            @foreach (['lista' => 'Lista', 'grade' => 'Grade'] as $mode => $label)
+                <button
+                    type="button"
+                    wire:click="$set('view', '{{ $mode }}')"
+                    @class([
+                        'h-7 px-2.75 rounded-lg text-xs font-medium cursor-pointer transition-colors',
+                        'bg-white text-ink shadow-xs' => $view === $mode,
+                        'text-subtle hover:text-ink' => $view !== $mode,
+                    ])
+                >
+                    {{ $label }}
+                </button>
+            @endforeach
+        </div>
     </header>
 
     <div class="flex-1 overflow-y-auto">
@@ -64,6 +80,40 @@
                 </div>
             </section>
 
+            @if ($files && $view === 'grade')
+                <section class="grid grid-cols-[repeat(auto-fill,minmax(196px,1fr))] gap-3.5">
+                    @foreach ($files as $file)
+                        <div
+                            wire:key="card-{{ $file['id'] }}"
+                            class="relative flex flex-col gap-2.25 p-2.5 bg-white border border-line rounded-[14px] transition-colors hover:border-brand"
+                        >
+                            <a href="{{ $file['link'] }}" target="_blank" class="flex flex-col gap-2.25 min-w-0">
+                                <div
+                                    class="h-26 rounded-[10px] flex items-center justify-center border-t-[3px]"
+                                    style="border-top-color: {{ $file['color'] }}; background: repeating-linear-gradient(135deg, oklch(0.968 0.004 258) 0 8px, oklch(0.948 0.004 258) 8px 16px)"
+                                >
+                                    <span class="px-2.25 py-1.25 rounded-[7px] bg-white border border-line font-mono text-[10px] font-bold text-ink-soft">{{ $file['ext'] }}</span>
+                                </div>
+
+                                <div class="truncate text-[13px] font-medium">{{ $file['name'] }}</div>
+                            </a>
+
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="flex items-center gap-1.5 min-w-0">
+                                    <span class="size-1.75 shrink-0 rounded-sm" style="background: {{ $file['color'] }}"></span>
+                                    <span class="truncate text-[11.5px] text-muted">{{ str_replace('@gmail.com', '', $file['email']) }}</span>
+                                </span>
+                                <span class="font-mono text-[11.5px] text-muted">{{ $file['size'] }}</span>
+                            </div>
+
+                            <div class="absolute top-4 right-4">
+                                <x-file-actions :file="$file" button-class="bg-white! border! border-line! shadow-xs" />
+                            </div>
+                        </div>
+                    @endforeach
+                </section>
+            @elseif ($files)
+
             <section class="bg-white border border-line rounded-[14px] overflow-hidden">
                 <div class="grid grid-cols-[1fr_200px_96px_120px_40px] gap-3 px-4.5 py-2.5 border-b border-divider bg-canvas text-[10px] font-semibold uppercase tracking-[0.06em] text-subtle">
                     <span>Nome</span>
@@ -73,7 +123,7 @@
                     <span></span>
                 </div>
 
-                @forelse ($files as $file)
+                @foreach ($files as $file)
                     <div wire:key="{{ $file['id'] }}" class="grid grid-cols-[1fr_200px_96px_120px_40px] gap-3 px-4.5 py-3 items-center border-b border-divider last:border-b-0 transition-colors hover:bg-hover">
                         <div class="flex items-center gap-3 min-w-0">
                             <span class="size-7.5 shrink-0 rounded-lg bg-hover text-ink-soft flex items-center justify-center font-mono text-[9px] font-bold">{{ $file['ext'] }}</span>
@@ -90,56 +140,39 @@
                         <div class="text-[12.5px] text-muted">{{ $file['modified'] }}</div>
 
                         <div class="flex justify-end">
-                            <flux:dropdown position="bottom" align="end">
-                                <flux:button size="xs" variant="ghost" square class="cursor-pointer" icon="ellipsis-horizontal" />
-
-                                <flux:menu>
-                                    <flux:menu.item icon="arrow-down-tray" href="{{ route('files.download', [$file['drive_id'], $file['id']]) }}">
-                                        Baixar
-                                    </flux:menu.item>
-                                    <flux:menu.item icon="arrow-top-right-on-square" href="{{ $file['link'] }}" target="_blank">
-                                        Abrir no Drive
-                                    </flux:menu.item>
-
-                                    <flux:menu.separator />
-
-                                    <flux:menu.item
-                                        icon="trash"
-                                        variant="danger"
-                                        wire:click="confirmTrash({{ $file['drive_id'] }}, {{ Js::from($file['id']) }}, {{ Js::from($file['name']) }})"
-                                    >
-                                        Excluir
-                                    </flux:menu.item>
-                                </flux:menu>
-                            </flux:dropdown>
+                            <x-file-actions :file="$file" />
                         </div>
                     </div>
-                @empty
-                    <div class="px-4.5 py-10 flex flex-col items-center gap-1.5">
-                        @if ($totalFiles)
-                            <span class="text-[13.5px] font-medium">Nenhum arquivo encontrado</span>
-                            <span class="text-[12.5px] text-subtle">Ajuste a busca ou o filtro de contas.</span>
-                        @else
-                            <span class="text-[13.5px] font-medium">Nenhum arquivo por aqui</span>
-                            <span class="text-[12.5px] text-subtle">Conecte uma conta ou envie arquivos para começar.</span>
-                        @endif
-                    </div>
-                @endforelse
-
-                @if ($remainingFiles)
-                    <button
-                        type="button"
-                        wire:click="loadMore"
-                        wire:loading.attr="disabled"
-                        class="w-full px-4.5 py-3.25 flex items-center justify-center gap-2 text-[12.5px] font-medium text-brand cursor-pointer transition-colors hover:bg-hover disabled:opacity-60"
-                    >
-                        <span wire:loading.remove wire:target="loadMore">
-                            Carregar mais ({{ number_format($remainingFiles, 0, ',', '.') }} restantes)
-                        </span>
-                        <span wire:loading wire:target="loadMore">Carregando…</span>
-                    </button>
-                @endif
+                @endforeach
             </section>
+
+            @endif
+
+            @if (! $files)
+                <div class="py-14 flex flex-col items-center gap-1.5 bg-white border border-line rounded-[14px]">
+                    @if ($totalFiles)
+                        <span class="text-[13.5px] font-medium">Nenhum arquivo encontrado</span>
+                        <span class="text-[12.5px] text-subtle">Ajuste a busca ou o filtro de contas.</span>
+                    @else
+                        <span class="text-[13.5px] font-medium">Nenhum arquivo por aqui</span>
+                        <span class="text-[12.5px] text-subtle">Conecte uma conta ou envie arquivos para começar.</span>
+                    @endif
+                </div>
+            @endif
+
+            @if ($remainingFiles)
+                <button
+                    type="button"
+                    wire:click="loadMore"
+                    wire:loading.attr="disabled"
+                    class="w-full px-4.5 py-3 flex items-center justify-center gap-2 bg-white border border-line rounded-xl text-[12.5px] font-medium text-brand cursor-pointer transition-colors hover:bg-hover disabled:opacity-60"
+                >
+                    <span wire:loading.remove wire:target="loadMore">
+                        Carregar mais ({{ number_format($remainingFiles, 0, ',', '.') }} restantes)
+                    </span>
+                    <span wire:loading wire:target="loadMore">Carregando…</span>
+                </button>
+            @endif
         </div>
     </div>
 

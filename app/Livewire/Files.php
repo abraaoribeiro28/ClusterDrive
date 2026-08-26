@@ -18,6 +18,9 @@ class Files extends Component
     #[Url(as: 'conta', except: '')]
     public string $account = '';
 
+    #[Url(as: 'visao', except: 'lista')]
+    public string $view = 'lista';
+
     public ?array $pendingTrash = null;
 
     public int $perPage = self::PAGE_SIZE;
