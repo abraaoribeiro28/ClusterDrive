@@ -83,7 +83,18 @@
                         <div class="text-[12.5px] text-muted">{{ $file['modified'] }}</div>
 
                         <div class="flex justify-end">
-                            <flux:button size="xs" variant="ghost" square class="cursor-pointer" icon="ellipsis-horizontal" />
+                            <flux:dropdown position="bottom" align="end">
+                                <flux:button size="xs" variant="ghost" square class="cursor-pointer" icon="ellipsis-horizontal" />
+
+                                <flux:menu>
+                                    <flux:menu.item icon="arrow-down-tray" href="{{ route('files.download', [$file['drive_id'], $file['id']]) }}">
+                                        Baixar
+                                    </flux:menu.item>
+                                    <flux:menu.item icon="arrow-top-right-on-square" href="{{ $file['link'] }}" target="_blank">
+                                        Abrir no Drive
+                                    </flux:menu.item>
+                                </flux:menu>
+                            </flux:dropdown>
                         </div>
                     </div>
                 @empty

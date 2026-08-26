@@ -128,7 +128,7 @@
                             </div>
 
                             <div class="flex gap-1.5 pt-0.5">
-                                <flux:button size="sm" class="flex-1 cursor-pointer">Ver arquivos</flux:button>
+                                <flux:button size="sm" class="flex-1 cursor-pointer" :href="route('dashboard.files', ['conta' => $email])">Ver arquivos</flux:button>
                                 <flux:button size="sm" square class="cursor-pointer" icon="ellipsis-horizontal" />
                             </div>
                         </div>

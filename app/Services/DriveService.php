@@ -148,6 +148,26 @@ class DriveService
         return number_format($bytes, $precision, ',', '.').' '.$units[$pow];
     }
 
+    /**
+     * @return array{name: string, mime: string, size: ?int, body: \Psr\Http\Message\StreamInterface}
+     */
+    public function openFileStream(ConnectedDrive $drive, string $fileId): array
+    {
+        $file = $this->getGoogleService($drive)->files->get($fileId, ['fields' => 'name,mimeType,size']);
+
+        $response = Http::withToken($this->token($drive))
+            ->withOptions(['stream' => true])
+            ->get("https://www.googleapis.com/drive/v3/files/{$fileId}", ['alt' => 'media'])
+            ->throw();
+
+        return [
+            'name' => $file->getName(),
+            'mime' => $file->getMimeType(),
+            'size' => $file->getSize(),
+            'body' => $response->toPsrResponse()->getBody(),
+        ];
+    }
+
     public function listFiles(int $perDrive = 100): array
     {
         return Cache::remember('driveFiles', 300, function () use ($perDrive) {
@@ -161,7 +181,7 @@ class DriveService
                         'q' => "trashed = false and mimeType != 'application/vnd.google-apps.folder'",
                         'orderBy' => 'modifiedTime desc',
                         'pageSize' => $perDrive,
-                        'fields' => 'files(id,name,size,modifiedTime)',
+                        'fields' => 'files(id,name,size,modifiedTime,webViewLink)',
                     ]);
                 } catch (\Exception $e) {
                     Log::error("Erro ao listar arquivos do drive {$drive->email}: ".$e->getMessage());
@@ -178,6 +198,8 @@ class DriveService
                         'size' => $file->getSize() ? $this->formatBytes($file->getSize(), 1) : '—',
                         'modified' => $modifiedAt->locale('pt_BR')->isoFormat('DD MMM YYYY'),
                         'modified_at' => $modifiedAt->getTimestamp(),
+                        'link' => $file->getWebViewLink(),
+                        'drive_id' => $drive->id,
                         'email' => $drive->email,
                         'color' => $drive->color,
                     ];
