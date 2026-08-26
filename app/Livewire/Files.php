@@ -20,9 +20,24 @@ class Files extends Component
 
     public ?array $pendingTrash = null;
 
-    public function filterBy(string $email): void
+    public int $perPage = self::PAGE_SIZE;
+
+    private const PAGE_SIZE = 50;
+
+    public function filterBy(string $email = ''): void
     {
-        $this->account = $this->account === $email ? '' : $email;
+        $this->account = ($email !== '' && $this->account === $email) ? '' : $email;
+        $this->perPage = self::PAGE_SIZE;
+    }
+
+    public function loadMore(): void
+    {
+        $this->perPage += self::PAGE_SIZE;
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->perPage = self::PAGE_SIZE;
     }
 
     public function confirmTrash(int $driveId, string $fileId, string $name): void
@@ -57,7 +72,9 @@ class Files extends Component
             && ($search === '' || str_contains(mb_strtolower($file['name']), $search))));
 
         return view('livewire.files', [
-            'files' => $filtered,
+            'files' => array_slice($filtered, 0, $this->perPage),
+            'matchingFiles' => count($filtered),
+            'remainingFiles' => max(count($filtered) - $this->perPage, 0),
             'totalFiles' => count($files),
             'accounts' => $driveService->getStorageTotals()['drivesQuotas'],
         ]);

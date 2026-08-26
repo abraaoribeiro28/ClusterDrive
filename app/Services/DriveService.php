@@ -176,42 +176,52 @@ class DriveService
         ];
     }
 
-    public function listFiles(int $perDrive = 100): array
+    public function listFiles(int $maxPerDrive = 1000): array
     {
-        return Cache::remember('driveFiles', 300, function () use ($perDrive) {
+        return Cache::remember('driveFiles', 300, function () use ($maxPerDrive) {
             $files = [];
 
             $connectedDrives = ConnectedDrive::select(['id', 'email', 'access_token', 'refresh_token', 'color'])->get();
 
             foreach ($connectedDrives as $drive) {
-                try {
-                    $response = $this->getGoogleService($drive)->files->listFiles([
-                        'q' => "trashed = false and mimeType != 'application/vnd.google-apps.folder'",
-                        'orderBy' => 'modifiedTime desc',
-                        'pageSize' => $perDrive,
-                        'fields' => 'files(id,name,size,modifiedTime,webViewLink)',
-                    ]);
-                } catch (\Exception $e) {
-                    Log::error("Erro ao listar arquivos do drive {$drive->email}: ".$e->getMessage());
-                    continue;
-                }
+                $pageToken = null;
+                $fetched = 0;
 
-                foreach ($response->getFiles() as $file) {
-                    $modifiedAt = Carbon::parse($file->getModifiedTime());
+                do {
+                    try {
+                        $response = $this->getGoogleService($drive)->files->listFiles([
+                            'q' => "trashed = false and mimeType != 'application/vnd.google-apps.folder'",
+                            'orderBy' => 'modifiedTime desc',
+                            'pageSize' => min(1000, $maxPerDrive - $fetched),
+                            'pageToken' => $pageToken,
+                            'fields' => 'nextPageToken, files(id,name,size,modifiedTime,webViewLink)',
+                        ]);
+                    } catch (\Exception $e) {
+                        Log::error("Erro ao listar arquivos do drive {$drive->email}: ".$e->getMessage());
+                        break;
+                    }
 
-                    $files[] = [
-                        'id' => $file->getId(),
-                        'name' => $file->getName(),
-                        'ext' => strtoupper(pathinfo($file->getName(), PATHINFO_EXTENSION)) ?: '—',
-                        'size' => $file->getSize() ? $this->formatBytes($file->getSize(), 1) : '—',
-                        'modified' => $modifiedAt->locale('pt_BR')->isoFormat('DD MMM YYYY'),
-                        'modified_at' => $modifiedAt->getTimestamp(),
-                        'link' => $file->getWebViewLink(),
-                        'drive_id' => $drive->id,
-                        'email' => $drive->email,
-                        'color' => $drive->color,
-                    ];
-                }
+                    foreach ($response->getFiles() as $file) {
+                        $modifiedAt = Carbon::parse($file->getModifiedTime());
+
+                        $files[] = [
+                            'id' => $file->getId(),
+                            'name' => $file->getName(),
+                            'ext' => strtoupper(pathinfo($file->getName(), PATHINFO_EXTENSION)) ?: '—',
+                            'size' => $file->getSize() ? $this->formatBytes($file->getSize(), 1) : '—',
+                            'modified' => $modifiedAt->locale('pt_BR')->isoFormat('DD MMM YYYY'),
+                            'modified_at' => $modifiedAt->getTimestamp(),
+                            'link' => $file->getWebViewLink(),
+                            'drive_id' => $drive->id,
+                            'email' => $drive->email,
+                            'color' => $drive->color,
+                        ];
+
+                        $fetched++;
+                    }
+
+                    $pageToken = $response->getNextPageToken();
+                } while ($pageToken && $fetched < $maxPerDrive);
             }
 
             usort($files, fn ($a, $b) => $b['modified_at'] <=> $a['modified_at']);

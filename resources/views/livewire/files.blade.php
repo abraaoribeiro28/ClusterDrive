@@ -28,13 +28,16 @@
             {{-- filtros por conta --}}
             <section class="flex items-center gap-2.5 flex-wrap">
                 <div class="text-[13px] text-subtle">
-                    {{ number_format(count($files), 0, ',', '.') }} {{ count($files) === 1 ? 'arquivo' : 'arquivos' }}
+                    {{ number_format($matchingFiles, 0, ',', '.') }} {{ $matchingFiles === 1 ? 'arquivo' : 'arquivos' }}
+                    @if ($remainingFiles)
+                        <span class="text-faint">· exibindo {{ count($files) }}</span>
+                    @endif
                 </div>
 
                 <div class="flex gap-1.5 ml-auto flex-wrap">
                     <button
                         type="button"
-                        wire:click="$set('account', '')"
+                        wire:click="filterBy"
                         @class([
                             'flex items-center gap-1.5 px-2.75 py-1.25 rounded-full border text-xs font-medium cursor-pointer transition-colors',
                             'border-brand bg-accent-soft text-brand' => $account === '',
@@ -122,6 +125,20 @@
                         @endif
                     </div>
                 @endforelse
+
+                @if ($remainingFiles)
+                    <button
+                        type="button"
+                        wire:click="loadMore"
+                        wire:loading.attr="disabled"
+                        class="w-full px-4.5 py-3.25 flex items-center justify-center gap-2 text-[12.5px] font-medium text-brand cursor-pointer transition-colors hover:bg-hover disabled:opacity-60"
+                    >
+                        <span wire:loading.remove wire:target="loadMore">
+                            Carregar mais ({{ number_format($remainingFiles, 0, ',', '.') }} restantes)
+                        </span>
+                        <span wire:loading wire:target="loadMore">Carregando…</span>
+                    </button>
+                @endif
             </section>
         </div>
     </div>
