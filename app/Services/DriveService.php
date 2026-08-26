@@ -6,6 +6,7 @@ use App\Models\ConnectedDrive;
 use Carbon\Carbon;
 use Google\Client;
 use Google\Service\Drive;
+use Google\Service\Drive\DriveFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -146,6 +147,13 @@ class DriveService
         $bytes /= (1 << (10 * $pow));
 
         return number_format($bytes, $precision, ',', '.').' '.$units[$pow];
+    }
+
+    public function trashFile(ConnectedDrive $drive, string $fileId): void
+    {
+        $this->getGoogleService($drive)->files->update($fileId, new DriveFile(['trashed' => true]));
+
+        Cache::forget('driveFiles');
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\ConnectedDrive;
 use App\Services\DriveService;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -17,9 +18,34 @@ class Files extends Component
     #[Url(as: 'conta', except: '')]
     public string $account = '';
 
+    public ?array $pendingTrash = null;
+
     public function filterBy(string $email): void
     {
         $this->account = $this->account === $email ? '' : $email;
+    }
+
+    public function confirmTrash(int $driveId, string $fileId, string $name): void
+    {
+        $this->pendingTrash = ['drive_id' => $driveId, 'file_id' => $fileId, 'name' => $name];
+
+        $this->dispatch('trash-confirm');
+    }
+
+    public function trash(): void
+    {
+        if (! $this->pendingTrash) {
+            return;
+        }
+
+        app(DriveService::class)->trashFile(
+            ConnectedDrive::findOrFail($this->pendingTrash['drive_id']),
+            $this->pendingTrash['file_id'],
+        );
+
+        $this->pendingTrash = null;
+
+        $this->dispatch('trash-done');
     }
 
     public function render(DriveService $driveService): View

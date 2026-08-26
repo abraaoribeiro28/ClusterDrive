@@ -1,4 +1,8 @@
-<div class="flex flex-col h-full min-h-0">
+<div
+    class="flex flex-col h-full min-h-0"
+    x-on:trash-confirm.window="$flux.modal('trash-file').show()"
+    x-on:trash-done.window="$flux.modal('trash-file').close()"
+>
 
     <header class="shrink-0 h-16 px-6 flex items-center gap-4.5 bg-white border-b border-line">
         <div class="flex flex-col gap-px min-w-32.5">
@@ -93,6 +97,16 @@
                                     <flux:menu.item icon="arrow-top-right-on-square" href="{{ $file['link'] }}" target="_blank">
                                         Abrir no Drive
                                     </flux:menu.item>
+
+                                    <flux:menu.separator />
+
+                                    <flux:menu.item
+                                        icon="trash"
+                                        variant="danger"
+                                        wire:click="confirmTrash({{ $file['drive_id'] }}, {{ Js::from($file['id']) }}, {{ Js::from($file['name']) }})"
+                                    >
+                                        Excluir
+                                    </flux:menu.item>
                                 </flux:menu>
                             </flux:dropdown>
                         </div>
@@ -111,4 +125,33 @@
             </section>
         </div>
     </div>
+
+    <flux:modal name="trash-file" variant="bare" class="w-105 max-w-[calc(100vw-4rem)]">
+        <div class="flex flex-col bg-white rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]">
+            <div class="flex flex-col gap-1.5 px-6 pt-5.25 pb-4.5">
+                <div class="text-[17px] font-semibold tracking-[-0.024em]">Mover para a lixeira?</div>
+                <div class="text-[12.5px] text-muted leading-relaxed">
+                    <span class="font-medium text-ink-soft">{{ $pendingTrash['name'] ?? 'O arquivo' }}</span>
+                    sai da listagem e vai para a lixeira do Google Drive, onde pode ser restaurado por 30 dias.
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 px-6 py-3.75 border-t border-divider bg-canvas">
+                <flux:modal.close>
+                    <flux:button size="sm" variant="ghost" class="cursor-pointer">Cancelar</flux:button>
+                </flux:modal.close>
+
+                <flux:button
+                    size="sm"
+                    variant="danger"
+                    icon="trash"
+                    class="cursor-pointer"
+                    wire:click="trash"
+                    wire:loading.attr="disabled"
+                >
+                    Mover para a lixeira
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
 </div>
