@@ -5,23 +5,35 @@ namespace App\Livewire;
 use App\Services\DriveService;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 #[Layout('layouts::app')]
 class Files extends Component
 {
-    public array $files = [];
+    #[Url(as: 'q', except: '')]
+    public string $search = '';
 
-    public int $totalAccounts = 0;
+    #[Url(as: 'conta', except: '')]
+    public string $account = '';
 
-    public function mount(DriveService $driveService): void
+    public function filterBy(string $email): void
     {
-        $this->files = $driveService->listFiles();
-        $this->totalAccounts = $driveService->getStorageTotals()['totalAccounts'];
+        $this->account = $this->account === $email ? '' : $email;
     }
 
-    public function render(): View
+    public function render(DriveService $driveService): View
     {
-        return view('livewire.files');
+        $files = $driveService->listFiles();
+        $search = mb_strtolower(trim($this->search));
+
+        $filtered = array_values(array_filter($files, fn ($file) => ($this->account === '' || $file['email'] === $this->account)
+            && ($search === '' || str_contains(mb_strtolower($file['name']), $search))));
+
+        return view('livewire.files', [
+            'files' => $filtered,
+            'totalFiles' => count($files),
+            'accounts' => $driveService->getStorageTotals()['drivesQuotas'],
+        ]);
     }
 }
