@@ -50,6 +50,24 @@
                     @endif
                 </div>
 
+                @if ($view === 'grade')
+                    @php
+                        $columns = ['name' => 'Nome', 'size' => 'Tamanho', 'modified' => 'Modificado'];
+                    @endphp
+
+                    <flux:dropdown position="bottom" align="start">
+                        <flux:button size="xs" variant="ghost" icon:trailing="chevron-down" class="cursor-pointer text-subtle!">
+                            {{ $columns[$sort] }} {{ $direction === 'asc' ? '↑' : '↓' }}
+                        </flux:button>
+
+                        <flux:menu>
+                            @foreach ($columns as $column => $label)
+                                <flux:menu.item wire:click="sortBy('{{ $column }}')">{{ $label }}</flux:menu.item>
+                            @endforeach
+                        </flux:menu>
+                    </flux:dropdown>
+                @endif
+
                 <div class="flex gap-1.5 ml-auto flex-wrap">
                     <button
                         type="button"
@@ -115,11 +133,21 @@
             @elseif ($files)
 
             <section class="bg-white border border-line rounded-[14px] overflow-hidden">
+                @php
+                    $caret = fn ($column) => $sort === $column ? ($direction === 'asc' ? '↑' : '↓') : '';
+                @endphp
+
                 <div class="grid grid-cols-[1fr_200px_96px_120px_40px] gap-3 px-4.5 py-2.5 border-b border-divider bg-canvas text-[10px] font-semibold uppercase tracking-[0.06em] text-subtle">
-                    <span>Nome</span>
+                    <button type="button" wire:click="sortBy('name')" class="flex items-center gap-1 text-left cursor-pointer hover:text-ink">
+                        Nome <span class="font-mono text-[11px] text-brand">{{ $caret('name') }}</span>
+                    </button>
                     <span>Conta de origem</span>
-                    <span class="text-right">Tamanho</span>
-                    <span>Modificado</span>
+                    <button type="button" wire:click="sortBy('size')" class="flex items-center justify-end gap-1 cursor-pointer hover:text-ink">
+                        Tamanho <span class="font-mono text-[11px] text-brand">{{ $caret('size') }}</span>
+                    </button>
+                    <button type="button" wire:click="sortBy('modified')" class="flex items-center gap-1 text-left cursor-pointer hover:text-ink">
+                        Modificado <span class="font-mono text-[11px] text-brand">{{ $caret('modified') }}</span>
+                    </button>
                     <span></span>
                 </div>
 

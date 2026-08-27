@@ -209,6 +209,7 @@ class DriveService
                             'name' => $file->getName(),
                             'ext' => strtoupper(pathinfo($file->getName(), PATHINFO_EXTENSION)) ?: '—',
                             'size' => $file->getSize() ? $this->formatBytes($file->getSize(), 1) : '—',
+                            'size_bytes' => (int) $file->getSize(),
                             'modified' => $modifiedAt->locale('pt_BR')->isoFormat('DD MMM YYYY'),
                             'modified_at' => $modifiedAt->getTimestamp(),
                             'link' => $file->getWebViewLink(),

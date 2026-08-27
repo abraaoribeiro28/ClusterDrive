@@ -21,11 +21,30 @@ class Files extends Component
     #[Url(as: 'visao', except: 'lista')]
     public string $view = 'lista';
 
+    #[Url(as: 'ordem', except: 'modified')]
+    public string $sort = 'modified';
+
+    #[Url(as: 'dir', except: 'desc')]
+    public string $direction = 'desc';
+
     public ?array $pendingTrash = null;
 
     public int $perPage = self::PAGE_SIZE;
 
     private const PAGE_SIZE = 50;
+
+    public function sortBy(string $column): void
+    {
+        if (! in_array($column, ['name', 'size', 'modified'])) {
+            return;
+        }
+
+        $this->direction = $this->sort === $column
+            ? ($this->direction === 'asc' ? 'desc' : 'asc')
+            : ($column === 'name' ? 'asc' : 'desc');
+        $this->sort = $column;
+        $this->perPage = self::PAGE_SIZE;
+    }
 
     public function filterBy(string $email = ''): void
     {
@@ -73,6 +92,16 @@ class Files extends Component
 
         $filtered = array_values(array_filter($files, fn ($file) => ($this->account === '' || $file['email'] === $this->account)
             && ($search === '' || str_contains(mb_strtolower($file['name']), $search))));
+
+        usort($filtered, function ($a, $b) {
+            $order = match ($this->sort) {
+                'name' => strnatcasecmp($a['name'], $b['name']),
+                'size' => $a['size_bytes'] <=> $b['size_bytes'],
+                default => $a['modified_at'] <=> $b['modified_at'],
+            };
+
+            return $this->direction === 'desc' ? -$order : $order;
+        });
 
         return view('livewire.files', [
             'files' => array_slice($filtered, 0, $this->perPage),
