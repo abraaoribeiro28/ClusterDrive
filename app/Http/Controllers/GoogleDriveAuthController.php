@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ConnectedDrive;
-use Illuminate\Http\Request;
+use App\Services\DriveService;
 use Laravel\Socialite\Facades\Socialite;
 
 class GoogleDriveAuthController extends Controller
@@ -19,7 +19,7 @@ class GoogleDriveAuthController extends Controller
             ->redirect();
     }
 
-    public function callback()
+    public function callback(DriveService $driveService)
     {
         try {
             $googleUser = Socialite::driver('google')->user();
@@ -36,6 +36,8 @@ class GoogleDriveAuthController extends Controller
                     'color' => ConnectedDrive::generateColor()
                 ]
             );
+
+            $driveService->forgetCache();
 
             return redirect('/dashboard')->with('success', 'Conta do Drive conectada com sucesso!');
 
