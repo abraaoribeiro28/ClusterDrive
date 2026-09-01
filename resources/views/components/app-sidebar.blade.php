@@ -11,14 +11,16 @@
     ];
 @endphp
 
-<flux:sidebar class="w-66! p-0! gap-0! h-dvh sticky top-0 overflow-hidden bg-white border-r border-[#FAF9F5EB]">
+<flux:sidebar collapsible="mobile" class="w-66! p-0! gap-0! h-dvh sticky top-0 overflow-hidden bg-white border-r border-[#FAF9F5EB]">
 
     <flux:sidebar.header class="px-5 pt-5 pb-4.5 gap-2.75 justify-start">
         <img class="size-10" src="{{ asset('images/logo.svg') }}" alt="logo">
-        <div class="flex flex-col gap-px">
+        <div class="flex flex-col gap-px min-w-0">
             <div class="font-semibold text-base tracking-[-0.02em] leading-none">ClusterDrive</div>
-            <div class="text-xs text-muted tracking-normal">Armazenamento unificado</div>
+            <div class="truncate text-xs text-muted tracking-normal">Armazenamento unificado</div>
         </div>
+
+        <flux:sidebar.toggle class="lg:hidden ml-auto -mr-1" icon="x-mark" />
     </flux:sidebar.header>
 
     <flux:navlist class="px-3 gap-0.5">

@@ -28,31 +28,38 @@
 
 <div class="flex flex-col h-full min-h-0">
 
-    <header class="shrink-0 h-16 px-6 flex items-center gap-4.5 bg-white border-b border-line">
-        <div class="flex flex-col gap-px min-w-32.5">
+    <header class="shrink-0 px-4 py-3 sm:px-6 sm:py-0 sm:h-16 flex flex-wrap items-center gap-3 sm:gap-4.5 bg-white border-b border-line">
+        <flux:sidebar.toggle class="lg:hidden -ml-1.5" icon="bars-2" />
+
+        <div class="flex flex-col gap-px min-w-0 sm:min-w-32.5">
             <div class="font-semibold tracking-[-0.022em]">Visão geral</div>
         </div>
 
-        <form action="{{ route('dashboard.files') }}" method="GET" class="flex-1 max-w-100 ml-auto">
+        <form
+            action="{{ route('dashboard.files') }}"
+            method="GET"
+            class="order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:max-w-100 sm:ml-auto"
+        >
             <flux:input size="sm" icon="magnifying-glass" name="q" placeholder="Buscar em todas as contas…" />
         </form>
 
         <flux:modal.trigger name="uploader">
-            <flux:button size="sm" variant="primary" icon="arrow-up-tray" class="cursor-pointer">
-                Enviar arquivos
+            <flux:button size="sm" variant="primary" icon="arrow-up-tray" class="ml-auto sm:ml-0 cursor-pointer">
+                <span class="max-sm:hidden">Enviar arquivos</span>
+                <span class="sm:hidden">Enviar</span>
             </flux:button>
         </flux:modal.trigger>
     </header>
 
     <div class="flex-1 overflow-y-auto">
-        <div class="px-6 pt-5.5 pb-8 flex flex-col gap-4">
+        <div class="px-4 sm:px-6 pt-5.5 pb-8 flex flex-col gap-4">
 
             {{-- indicadores --}}
-            <section class="bg-white border border-line rounded-2xl px-6 py-5.5 grid grid-cols-[1fr_168px] gap-7.5">
+            <section class="bg-white border border-line rounded-2xl px-4 sm:px-6 py-5.5 grid grid-cols-1 sm:grid-cols-[1fr_168px] gap-6 sm:gap-7.5">
                 <div class="flex flex-col gap-4 min-w-0">
                     <div class="flex flex-wrap items-baseline justify-between gap-4">
                         <div class="flex items-baseline gap-2.5">
-                            <span class="font-mono text-[34px] font-bold tracking-[-0.04em]">{{ $driveService->formatBytes($totalStorageUsage) }}</span>
+                            <span class="font-mono text-[27px] sm:text-[34px] font-bold tracking-[-0.04em]">{{ $driveService->formatBytes($totalStorageUsage) }}</span>
                             <span class="text-sm text-subtle">usados de {{ $driveService->formatBytes($totalStorageQuota) }}</span>
                         </div>
                         <span class="text-[12.5px] text-subtle">
@@ -137,7 +144,7 @@
             </section>
 
             {{-- ocupação por tipo + atividade recente --}}
-            <section class="grid grid-cols-[1fr_1.15fr] gap-3.5">
+            <section class="grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-3.5">
                 <div class="bg-white border border-line rounded-[14px] px-5 py-4.5 flex flex-col gap-3.75">
                     <div class="text-[13px] font-semibold tracking-[-0.012em]">Ocupação por tipo de arquivo</div>
 

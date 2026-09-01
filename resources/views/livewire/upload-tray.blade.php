@@ -115,7 +115,7 @@
     x-on:clusterdrive-upload.window="enqueue($event.detail.items)"
     x-show="visible"
     x-cloak
-    class="fixed bottom-5 right-5 z-50 w-72 bg-white border border-line rounded-[14px] shadow-[0_16px_40px_oklch(0.2_0.02_262/0.16)] overflow-hidden"
+    class="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 w-72 max-w-[calc(100vw-2rem)] bg-white border border-line rounded-[14px] shadow-[0_16px_40px_oklch(0.2_0.02_262/0.16)] overflow-hidden"
 >
     <div class="flex items-center justify-between gap-2 px-3.5 py-2.75 border-b border-divider">
         <span class="text-[13px] font-semibold tracking-[-0.012em]" x-text="heading"></span>

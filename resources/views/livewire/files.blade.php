@@ -4,15 +4,18 @@
     x-on:trash-done.window="$flux.modal('trash-file').close()"
 >
 
-    <header class="shrink-0 h-16 px-6 flex items-center gap-4.5 bg-white border-b border-line">
-        <div class="flex flex-col gap-px min-w-32.5">
+    <header class="shrink-0 px-4 py-3 sm:px-6 sm:py-0 sm:h-16 flex flex-wrap items-center gap-3 sm:gap-4.5 bg-white border-b border-line">
+        <flux:sidebar.toggle class="lg:hidden -ml-1.5" icon="bars-2" />
+
+        <div class="flex flex-col gap-px min-w-0 sm:min-w-32.5">
             <div class="font-semibold tracking-[-0.022em]">Arquivos</div>
-            <div class="text-[11.5px] text-subtle">
+            {{-- no mobile a contagem já aparece logo abaixo, no corpo --}}
+            <div class="max-sm:hidden text-[11.5px] text-subtle">
                 {{ number_format($totalFiles, 0, ',', '.') }} {{ $totalFiles === 1 ? 'arquivo' : 'arquivos' }} em {{ count($accounts) }} {{ count($accounts) === 1 ? 'conta' : 'contas' }}
             </div>
         </div>
 
-        <div class="flex-1 max-w-100 ml-auto">
+        <div class="order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:max-w-100 sm:ml-auto">
             <flux:input
                 size="sm"
                 icon="magnifying-glass"
@@ -21,7 +24,7 @@
             />
         </div>
 
-        <div class="flex items-center gap-0.5 p-0.75 rounded-[10px] bg-hover">
+        <div class="ml-auto sm:ml-0 flex items-center gap-0.5 p-0.75 rounded-[10px] bg-hover">
             @foreach (['lista' => 'Lista', 'grade' => 'Grade'] as $mode => $label)
                 <button
                     type="button"
@@ -39,7 +42,7 @@
     </header>
 
     <div class="flex-1 overflow-y-auto">
-        <div class="px-6 pt-4.5 pb-8 flex flex-col gap-3.5">
+        <div class="px-4 sm:px-6 pt-4.5 pb-8 flex flex-col gap-3.5">
 
             {{-- filtros por conta --}}
             <section class="flex items-center gap-2.5 flex-wrap">
@@ -99,7 +102,7 @@
             </section>
 
             @if ($files && $view === 'grade')
-                <section class="grid grid-cols-[repeat(auto-fill,minmax(196px,1fr))] gap-3.5">
+                <section class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(196px,1fr))] gap-3.5">
                     @foreach ($files as $file)
                         <div
                             wire:key="card-{{ $file['id'] }}"
@@ -137,35 +140,38 @@
                     $caret = fn ($column) => $sort === $column ? ($direction === 'asc' ? '↑' : '↓') : '';
                 @endphp
 
-                <div class="grid grid-cols-[1fr_200px_96px_120px_40px] gap-3 px-4.5 py-2.5 border-b border-divider bg-canvas text-[10px] font-semibold uppercase tracking-[0.06em] text-subtle">
+                <div class="grid grid-cols-[1fr_88px_40px] sm:grid-cols-[1fr_200px_96px_120px_40px] gap-3 px-4 sm:px-4.5 py-2.5 border-b border-divider bg-canvas text-[10px] font-semibold uppercase tracking-[0.06em] text-subtle">
                     <button type="button" wire:click="sortBy('name')" class="flex items-center gap-1 text-left cursor-pointer hover:text-ink">
                         Nome <span class="font-mono text-[11px] text-brand">{{ $caret('name') }}</span>
                     </button>
-                    <span>Conta de origem</span>
+                    <span class="max-sm:hidden">Conta de origem</span>
                     <button type="button" wire:click="sortBy('size')" class="flex items-center justify-end gap-1 cursor-pointer hover:text-ink">
                         Tamanho <span class="font-mono text-[11px] text-brand">{{ $caret('size') }}</span>
                     </button>
-                    <button type="button" wire:click="sortBy('modified')" class="flex items-center gap-1 text-left cursor-pointer hover:text-ink">
+                    <button type="button" wire:click="sortBy('modified')" class="max-sm:hidden flex items-center gap-1 text-left cursor-pointer hover:text-ink">
                         Modificado <span class="font-mono text-[11px] text-brand">{{ $caret('modified') }}</span>
                     </button>
                     <span></span>
                 </div>
 
                 @foreach ($files as $file)
-                    <div wire:key="{{ $file['id'] }}" class="grid grid-cols-[1fr_200px_96px_120px_40px] gap-3 px-4.5 py-3 items-center border-b border-divider last:border-b-0 transition-colors hover:bg-hover">
+                    <div wire:key="{{ $file['id'] }}" class="grid grid-cols-[1fr_88px_40px] sm:grid-cols-[1fr_200px_96px_120px_40px] gap-3 px-4 sm:px-4.5 py-3 items-center border-b border-divider last:border-b-0 transition-colors hover:bg-hover">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="size-7.5 shrink-0 rounded-lg bg-hover text-ink-soft flex items-center justify-center font-mono text-[9px] font-bold">{{ $file['ext'] }}</span>
+                            <span class="relative size-7.5 shrink-0 rounded-lg bg-hover text-ink-soft flex items-center justify-center font-mono text-[9px] font-bold">
+                                {{ $file['ext'] }}
+                                <span class="sm:hidden absolute -top-0.5 -right-0.5 size-2 rounded-sm ring-2 ring-white" style="background: {{ $file['color'] }}"></span>
+                            </span>
                             <span class="min-w-0 truncate text-[13.5px] font-medium">{{ $file['name'] }}</span>
                         </div>
 
-                        <div class="flex items-center gap-2 min-w-0">
+                        <div class="max-sm:hidden flex items-center gap-2 min-w-0">
                             <span class="size-2 shrink-0 rounded-sm" style="background: {{ $file['color'] }}"></span>
                             <span class="truncate text-[12.5px] text-subtle">{{ str_replace('@gmail.com', '', $file['email']) }}</span>
                         </div>
 
                         <div class="text-right font-mono text-[12.5px] text-ink-soft">{{ $file['size'] }}</div>
 
-                        <div class="text-[12.5px] text-muted">{{ $file['modified'] }}</div>
+                        <div class="max-sm:hidden text-[12.5px] text-muted">{{ $file['modified'] }}</div>
 
                         <div class="flex justify-end">
                             <x-file-actions :file="$file" />
