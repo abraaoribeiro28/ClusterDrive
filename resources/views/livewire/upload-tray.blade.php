@@ -16,10 +16,10 @@
 
         short(email) { return email.replace('@gmail.com', '') },
 
-        enqueue(files, target) {
+        enqueue(items) {
             this.dismissed = false;
 
-            const queued = Array.from(files).map(file => ({
+            const queued = items.map(({ file, target }) => ({
                 key: file.name + '-' + file.size + '-' + Date.now() + Math.random(),
                 file,
                 name: file.name,
@@ -112,7 +112,7 @@
             });
         },
     }"
-    x-on:clusterdrive-upload.window="enqueue($event.detail.files, $event.detail.target)"
+    x-on:clusterdrive-upload.window="enqueue($event.detail.items)"
     x-show="visible"
     x-cloak
     class="fixed bottom-5 right-5 z-50 w-72 bg-white border border-line rounded-[14px] shadow-[0_16px_40px_oklch(0.2_0.02_262/0.16)] overflow-hidden"
