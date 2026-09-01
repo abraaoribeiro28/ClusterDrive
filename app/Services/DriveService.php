@@ -6,7 +6,8 @@ use App\Models\ConnectedDrive;
 use Carbon\Carbon;
 use Google\Client;
 use Google\Service\Drive;
-use Google\Service\Drive\DriveFile;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -149,11 +150,33 @@ class DriveService
         return number_format($bytes, $precision, ',', '.').' '.$units[$pow];
     }
 
-    public function trashFile(ConnectedDrive $drive, string $fileId): void
+    public function trashFiles(array $files): array
     {
-        $this->getGoogleService($drive)->files->update($fileId, new DriveFile(['trashed' => true]));
+        $failed = [];
+
+        foreach (array_chunk($files, 20, true) as $chunk) {
+            $responses = Http::pool(fn (Pool $pool) => array_map(
+                fn (string $fileId) => $pool->as($fileId)
+                    ->withToken($this->token($chunk[$fileId]))
+                    ->patch("https://www.googleapis.com/drive/v3/files/{$fileId}", ['trashed' => true]),
+                array_keys($chunk),
+            ));
+
+            foreach ($responses as $fileId => $response) {
+                if ($response instanceof Response && $response->successful()) {
+                    continue;
+                }
+
+                $reason = $response instanceof Response ? $response->body() : $response->getMessage();
+                Log::error("Erro ao excluir o arquivo {$fileId}: {$reason}");
+
+                $failed[] = $fileId;
+            }
+        }
 
         Cache::forget('driveFiles');
+
+        return $failed;
     }
 
     /**

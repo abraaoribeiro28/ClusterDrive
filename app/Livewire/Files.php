@@ -28,12 +28,17 @@ class Files extends Component
     #[Url(as: 'dir', except: 'desc')]
     public string $direction = 'desc';
 
+    /** @var null|array{files: array<string, int>, label: string} */
     public ?array $pendingTrash = null;
+
+    public string $trashError = '';
 
     public ?array $previewing = null;
 
     /** @var array<string, int> id do arquivo => id do drive */
     public array $selected = [];
+
+    public string $lastSelected = '';
 
     public int $perPage = self::PAGE_SIZE;
 
@@ -58,8 +63,14 @@ class Files extends Component
         $this->perPage = self::PAGE_SIZE;
     }
 
-    public function toggleSelect(string $fileId, int $driveId): void
+    public function toggleSelect(string $fileId, int $driveId, bool $range = false): void
     {
+        if ($range && $this->lastSelected !== '' && $this->selectRange($fileId)) {
+            return;
+        }
+
+        $this->lastSelected = $fileId;
+
         if (isset($this->selected[$fileId])) {
             unset($this->selected[$fileId]);
 
@@ -69,9 +80,31 @@ class Files extends Component
         $this->selected[$fileId] = $driveId;
     }
 
+    private function selectRange(string $fileId): bool
+    {
+        $visible = array_slice($this->filteredFiles(), 0, $this->perPage);
+        $ids = array_column($visible, 'id');
+
+        $from = array_search($this->lastSelected, $ids, true);
+        $to = array_search($fileId, $ids, true);
+
+        if ($from === false || $to === false) {
+            return false;
+        }
+
+        foreach (array_slice($visible, min($from, $to), abs($to - $from) + 1) as $file) {
+            $this->selected[$file['id']] = $file['drive_id'];
+        }
+
+        $this->lastSelected = $fileId;
+
+        return true;
+    }
+
     public function clearSelection(): void
     {
         $this->selected = [];
+        $this->lastSelected = '';
     }
 
     public function preview(string $fileId): void
@@ -102,7 +135,21 @@ class Files extends Component
 
     public function confirmTrash(int $driveId, string $fileId, string $name): void
     {
-        $this->pendingTrash = ['drive_id' => $driveId, 'file_id' => $fileId, 'name' => $name];
+        $this->pendingTrash = ['files' => [$fileId => $driveId], 'label' => $name];
+
+        $this->dispatch('trash-confirm');
+    }
+
+    public function confirmTrashSelected(): void
+    {
+        if (! $this->selected) {
+            return;
+        }
+
+        $this->pendingTrash = [
+            'files' => $this->selected,
+            'label' => count($this->selected).' arquivos',
+        ];
 
         $this->dispatch('trash-confirm');
     }
@@ -113,23 +160,44 @@ class Files extends Component
             return;
         }
 
-        app(DriveService::class)->trashFile(
-            ConnectedDrive::findOrFail($this->pendingTrash['drive_id']),
-            $this->pendingTrash['file_id'],
-        );
+        $drives = ConnectedDrive::findMany(array_unique($this->pendingTrash['files']))->keyBy('id');
+
+        $files = [];
+
+        foreach ($this->pendingTrash['files'] as $fileId => $driveId) {
+            if ($drive = $drives->get($driveId)) {
+                $files[$fileId] = $drive;
+            }
+        }
+
+        $failed = app(DriveService::class)->trashFiles($files);
+
+        foreach (array_keys($files) as $fileId) {
+            if (! in_array($fileId, $failed, true)) {
+                unset($this->selected[$fileId]);
+            }
+        }
+
+        $failedCount = count($failed) + count($this->pendingTrash['files']) - count($files);
+
+        $this->trashError = $failedCount
+            ? $failedCount.($failedCount === 1 ? ' arquivo não pôde ser excluído.' : ' arquivos não puderam ser excluídos.')
+            : '';
 
         $this->pendingTrash = null;
 
         $this->dispatch('trash-done');
     }
 
-    public function render(DriveService $driveService): View
+    private function filteredFiles(): array
     {
-        $files = $driveService->listFiles();
         $search = mb_strtolower(trim($this->search));
 
-        $filtered = array_values(array_filter($files, fn ($file) => ($this->account === '' || $file['email'] === $this->account)
-            && ($search === '' || str_contains(mb_strtolower($file['name']), $search))));
+        $filtered = array_values(array_filter(
+            app(DriveService::class)->listFiles(),
+            fn ($file) => ($this->account === '' || $file['email'] === $this->account)
+                && ($search === '' || str_contains(mb_strtolower($file['name']), $search)),
+        ));
 
         usort($filtered, function ($a, $b) {
             $order = match ($this->sort) {
@@ -141,11 +209,18 @@ class Files extends Component
             return $this->direction === 'desc' ? -$order : $order;
         });
 
+        return $filtered;
+    }
+
+    public function render(DriveService $driveService): View
+    {
+        $filtered = $this->filteredFiles();
+
         return view('livewire.files', [
             'files' => array_slice($filtered, 0, $this->perPage),
             'matchingFiles' => count($filtered),
             'remainingFiles' => max(count($filtered) - $this->perPage, 0),
-            'totalFiles' => count($files),
+            'totalFiles' => count($driveService->listFiles()),
             'accounts' => $driveService->getStorageTotals()['drivesQuotas'],
         ]);
     }

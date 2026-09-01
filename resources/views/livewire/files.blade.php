@@ -45,7 +45,7 @@
     @php
         $openable = fn ($file) => new Illuminate\View\ComponentAttributeBag([
             'x-data' => '{ clickTimer: null }',
-            'x-on:click' => 'clearTimeout(clickTimer); clickTimer = setTimeout(() => $wire.toggleSelect('.Js::from($file['id']).', '.$file['drive_id'].'), 180)',
+            'x-on:click' => 'const range = $event.shiftKey; clearTimeout(clickTimer); clickTimer = setTimeout(() => $wire.toggleSelect('.Js::from($file['id']).', '.$file['drive_id'].', range), 180)',
             'x-on:dblclick' => 'clearTimeout(clickTimer); $wire.preview('.Js::from($file['id']).')',
         ]);
     @endphp
@@ -116,9 +116,21 @@
                         {{ count($selected) }} {{ count($selected) === 1 ? 'selecionado' : 'selecionados' }}
                     </span>
 
-                    <button type="button" wire:click="clearSelection" class="ml-auto text-[12.5px] font-medium text-subtle cursor-pointer hover:text-ink">
-                        Limpar
-                    </button>
+                    <div class="ml-auto flex items-center gap-2">
+                        <button type="button" wire:click="clearSelection" class="text-[12.5px] font-medium text-subtle cursor-pointer hover:text-ink">
+                            Limpar
+                        </button>
+
+                        <flux:button size="xs" variant="danger" icon="trash" class="cursor-pointer" wire:click="confirmTrashSelected">
+                            Excluir
+                        </flux:button>
+                    </div>
+                </section>
+            @endif
+
+            @if ($trashError)
+                <section class="px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50 text-[12.5px] text-red-700">
+                    {{ $trashError }}
                 </section>
             @endif
 
@@ -357,11 +369,19 @@
 
     <flux:modal name="trash-file" variant="bare" class="w-105 max-w-[calc(100vw-4rem)]">
         <div class="flex flex-col bg-white rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]">
+            @php
+                $trashCount = count($pendingTrash['files'] ?? []);
+            @endphp
+
             <div class="flex flex-col gap-1.5 px-6 pt-5.25 pb-4.5">
                 <div class="text-[17px] font-semibold tracking-[-0.024em]">Mover para a lixeira?</div>
                 <div class="text-[12.5px] text-muted leading-relaxed">
-                    <span class="font-medium text-ink-soft">{{ $pendingTrash['name'] ?? 'O arquivo' }}</span>
-                    sai da listagem e vai para a lixeira do Google Drive, onde pode ser restaurado por 30 dias.
+                    <span class="font-medium text-ink-soft">{{ $pendingTrash['label'] ?? 'O arquivo' }}</span>
+                    @if ($trashCount > 1)
+                        saem da listagem e vão para a lixeira do Google Drive, onde podem ser restaurados por 30 dias.
+                    @else
+                        sai da listagem e vai para a lixeira do Google Drive, onde pode ser restaurado por 30 dias.
+                    @endif
                 </div>
             </div>
 
