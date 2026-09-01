@@ -110,10 +110,21 @@
                         >
                             <a href="{{ $file['link'] }}" target="_blank" class="flex flex-col gap-2.25 min-w-0">
                                 <div
-                                    class="h-26 rounded-[10px] flex items-center justify-center border-t-[3px]"
+                                    class="relative h-26 overflow-hidden rounded-[10px] flex items-center justify-center border-t-[3px]"
                                     style="border-top-color: {{ $file['color'] }}; background: repeating-linear-gradient(135deg, oklch(0.968 0.004 258) 0 8px, oklch(0.948 0.004 258) 8px 16px)"
                                 >
                                     <span class="px-2.25 py-1.25 rounded-[7px] bg-white border border-line font-mono text-[10px] font-bold text-ink-soft">{{ $file['ext'] }}</span>
+
+                                    @if ($file['thumb'] ?? null)
+                                        <img
+                                            src="{{ str_replace('=s220', '=s440', $file['thumb']) }}"
+                                            alt=""
+                                            loading="lazy"
+                                            referrerpolicy="no-referrer"
+                                            onerror="this.remove()"
+                                            class="absolute inset-0 size-full object-cover bg-white"
+                                        >
+                                    @endif
                                 </div>
 
                                 <div class="truncate text-[13px] font-medium">{{ $file['name'] }}</div>
