@@ -10,11 +10,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FileDownloadController extends Controller
 {
+    private const INLINE_MIMES = ['image/', 'video/', 'audio/', 'text/', 'application/pdf'];
+
     public function __invoke(ConnectedDrive $drive, string $fileId, DriveService $driveService, Request $request): StreamedResponse
     {
         $file = $driveService->openFileStream($drive, $fileId);
 
         $fallbackName = preg_replace('/[^\x20-\x7e]|[%\/\\\\"]/', '_', $file['name']);
+
+        $inline = $request->boolean('inline') && $this->isInlineSafe($file['mime']);
 
         return response()->stream(
             function () use ($file) {
@@ -27,11 +31,24 @@ class FileDownloadController extends Controller
                 'Content-Type' => $file['mime'],
                 'Content-Length' => $file['size'],
                 'Content-Disposition' => HeaderUtils::makeDisposition(
-                    $request->boolean('inline') ? 'inline' : 'attachment',
+                    $inline ? 'inline' : 'attachment',
                     $file['name'],
                     $fallbackName,
                 ),
+                'Content-Security-Policy' => $inline ? 'sandbox allow-scripts' : 'sandbox',
+                'X-Content-Type-Options' => 'nosniff',
             ])
         );
+    }
+
+    private function isInlineSafe(string $mime): bool
+    {
+        foreach (self::INLINE_MIMES as $allowed) {
+            if (str_starts_with($mime, $allowed)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

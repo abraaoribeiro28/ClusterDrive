@@ -10,9 +10,8 @@ class ConnectedDrive extends Model
         'access_token',
         'refresh_token',
         'expires_in',
-        'user_id',
         'email',
-        'color'
+        'color',
     ];
 
     protected $casts = [
@@ -25,6 +24,7 @@ class ConnectedDrive extends Model
         $angle = 137.5;
         $connectedDrivesCount = ConnectedDrive::count();
         $hue = ($connectedDrivesCount * $angle) % 360;
+
         return "hsl({$hue}, 70%, 50%)";
     }
 }

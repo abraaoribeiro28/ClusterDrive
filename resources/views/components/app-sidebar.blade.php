@@ -68,4 +68,28 @@
             Conectar nova conta
         </flux:button>
     </div>
+
+    <div class="shrink-0 flex items-center gap-2.5 px-5 py-3.5 border-t border-divider">
+        <span class="size-7 shrink-0 rounded-full bg-brand-soft text-brand flex items-center justify-center text-[11px] font-semibold uppercase">
+            {{ mb_substr(auth()->user()->name, 0, 1) }}
+        </span>
+
+        <div class="flex flex-col gap-px min-w-0 flex-1">
+            <span class="truncate text-xs font-medium">{{ auth()->user()->name }}</span>
+            <span class="truncate text-[10.5px] text-faint">{{ auth()->user()->email }}</span>
+        </div>
+
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <flux:button
+                type="submit"
+                size="xs"
+                variant="ghost"
+                square
+                icon="arrow-right-start-on-rectangle"
+                class="cursor-pointer"
+                title="Sair"
+            />
+        </form>
+    </div>
 </flux:sidebar>

@@ -1,9 +1,12 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => test()->actingAs(User::factory()->create()));
 
 it('busca do header cai na tela de arquivos já filtrada', function () {
     Cache::put('storageTotals', [
