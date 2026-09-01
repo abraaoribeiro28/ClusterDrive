@@ -11,6 +11,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Psr\Http\Message\StreamInterface;
 
 class DriveService
 {
@@ -88,6 +89,7 @@ class DriveService
                 $usage += $driveUsage;
 
                 $drivesQuotas[$drive->email] = [
+                    'id' => $drive->id,
                     'limit' => $driveLimit,
                     'usage' => $driveUsage,
                     'free' => $quota['free'],
@@ -133,7 +135,7 @@ class DriveService
         return [
             'limit' => $limit,
             'usage' => $usage,
-            'free' => $limit - $usage
+            'free' => $limit - $usage,
         ];
     }
 
@@ -148,6 +150,23 @@ class DriveService
         $bytes /= (1 << (10 * $pow));
 
         return number_format($bytes, $precision, ',', '.').' '.$units[$pow];
+    }
+
+    public function forgetCache(): void
+    {
+        Cache::forget('storageTotals');
+        Cache::forget('driveFiles');
+    }
+
+    public function revokeAccess(ConnectedDrive $drive): void
+    {
+        try {
+            Http::asForm()->post('https://oauth2.googleapis.com/revoke', ['token' => $drive->refresh_token]);
+        } catch (\Exception $e) {
+            Log::error("Erro ao revogar o acesso de {$drive->email}: ".$e->getMessage());
+        }
+
+        Cache::forget("drive_token_{$drive->id}");
     }
 
     public function trashFiles(array $files): array
@@ -180,7 +199,7 @@ class DriveService
     }
 
     /**
-     * @return array{name: string, mime: string, size: ?int, body: \Psr\Http\Message\StreamInterface}
+     * @return array{name: string, mime: string, size: ?int, body: StreamInterface}
      */
     public function openFileStream(ConnectedDrive $drive, string $fileId): array
     {

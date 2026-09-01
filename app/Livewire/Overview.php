@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\ConnectedDrive;
 use App\Services\DriveService;
 use Carbon\Carbon;
 use Illuminate\View\View;
@@ -19,6 +20,9 @@ class Overview extends Component
     public int $totalStorageFree;
 
     public array $drivesQuotas = [];
+
+    /** @var null|array{id: int, email: string} */
+    public ?array $pendingDisconnect = null;
 
     private const TYPES = [
         'MP4' => 'Vídeos', 'MKV' => 'Vídeos', 'MOV' => 'Vídeos', 'AVI' => 'Vídeos', 'WEBM' => 'Vídeos', 'M4V' => 'Vídeos',
@@ -52,6 +56,40 @@ class Overview extends Component
     public function refreshTotals(DriveService $driveService): void
     {
         $this->mount($driveService);
+    }
+
+    public function sync(DriveService $driveService): void
+    {
+        $driveService->forgetCache();
+
+        $this->mount($driveService);
+    }
+
+    public function confirmDisconnect(int $driveId, string $email): void
+    {
+        $this->pendingDisconnect = ['id' => $driveId, 'email' => $email];
+
+        $this->dispatch('disconnect-confirm');
+    }
+
+    public function disconnect(DriveService $driveService): void
+    {
+        if (! $this->pendingDisconnect) {
+            return;
+        }
+
+        $drive = ConnectedDrive::find($this->pendingDisconnect['id']);
+
+        $this->pendingDisconnect = null;
+
+        if ($drive) {
+            $driveService->revokeAccess($drive);
+            $drive->delete();
+
+            $this->sync($driveService);
+        }
+
+        $this->dispatch('disconnect-done');
     }
 
     public function render(DriveService $driveService): View

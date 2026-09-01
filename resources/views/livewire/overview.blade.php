@@ -26,7 +26,11 @@
     ];
 @endphp
 
-<div class="flex flex-col h-full min-h-0">
+<div
+    class="flex flex-col h-full min-h-0"
+    x-on:disconnect-confirm.window="$flux.modal('disconnect-drive').show()"
+    x-on:disconnect-done.window="$flux.modal('disconnect-drive').close()"
+>
 
     <header class="shrink-0 px-4 py-3 sm:px-6 sm:py-0 sm:h-16 flex flex-wrap items-center gap-3 sm:gap-4.5 bg-white border-b border-line">
         <flux:sidebar.toggle class="lg:hidden -ml-1.5" icon="bars-2" />
@@ -136,7 +140,32 @@
 
                             <div class="flex gap-1.5 pt-0.5">
                                 <flux:button size="sm" class="flex-1 cursor-pointer" :href="route('dashboard.files', ['conta' => $email])">Ver arquivos</flux:button>
-                                <flux:button size="sm" square class="cursor-pointer" icon="ellipsis-horizontal" />
+                                <flux:dropdown position="bottom" align="end">
+                                    <flux:button
+                                        size="sm"
+                                        square
+                                        class="cursor-pointer"
+                                        icon="ellipsis-horizontal"
+                                        wire:target="sync,disconnect"
+                                        wire:loading.class="opacity-50 pointer-events-none"
+                                    />
+
+                                    <flux:menu>
+                                        <flux:menu.item icon="arrow-path" wire:click="sync">
+                                            Sincronizar
+                                        </flux:menu.item>
+
+                                        <flux:menu.separator />
+
+                                        <flux:menu.item
+                                            icon="link-slash"
+                                            variant="danger"
+                                            wire:click="confirmDisconnect({{ $drive['id'] }}, {{ Js::from($email) }})"
+                                        >
+                                            Desconectar
+                                        </flux:menu.item>
+                                    </flux:menu>
+                                </flux:dropdown>
                             </div>
                         </div>
                     </div>
@@ -184,6 +213,35 @@
             </section>
         </div>
     </div>
+
+    <flux:modal name="disconnect-drive" variant="bare" class="w-105 max-w-[calc(100vw-4rem)]">
+        <div class="flex flex-col bg-white rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]">
+            <div class="flex flex-col gap-1.5 px-6 pt-5.25 pb-4.5">
+                <div class="text-[17px] font-semibold tracking-[-0.024em]">Desconectar conta?</div>
+                <div class="text-[12.5px] text-muted leading-relaxed">
+                    <span class="font-medium text-ink-soft">{{ $pendingDisconnect['email'] ?? 'A conta' }}</span>
+                    sai do painel e o acesso ao Google Drive é revogado. Nenhum arquivo é apagado do Drive.
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 px-6 py-3.75 border-t border-divider bg-canvas">
+                <flux:modal.close>
+                    <flux:button size="sm" variant="ghost" class="cursor-pointer">Cancelar</flux:button>
+                </flux:modal.close>
+
+                <flux:button
+                    size="sm"
+                    variant="danger"
+                    icon="link-slash"
+                    class="cursor-pointer"
+                    wire:click="disconnect"
+                    wire:loading.attr="disabled"
+                >
+                    Desconectar
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
 
     <livewire:archive-upload-modal :drivesQuotas="$drivesQuotas"/>
 </div>
