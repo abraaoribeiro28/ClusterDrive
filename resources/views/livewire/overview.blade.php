@@ -135,6 +135,46 @@
                     </div>
                 @endforeach
             </section>
+
+            {{-- ocupação por tipo + atividade recente --}}
+            <section class="grid grid-cols-[1fr_1.15fr] gap-3.5">
+                <div class="bg-white border border-line rounded-[14px] px-5 py-4.5 flex flex-col gap-3.75">
+                    <div class="text-[13px] font-semibold tracking-[-0.012em]">Ocupação por tipo de arquivo</div>
+
+                    <div class="flex flex-col gap-3">
+                        @forelse ($usageByType as $type)
+                            <div class="flex flex-col gap-1.5">
+                                <div class="flex items-baseline justify-between gap-2">
+                                    <span class="text-[12.5px] font-medium">{{ $type['label'] }}</span>
+                                    <span class="font-mono text-[11.5px] text-muted">{{ $type['value'] }}</span>
+                                </div>
+
+                                <flux:progress
+                                    :value="$type['percent']"
+                                    class="bg-divider"
+                                    style="--flux-progress-color: {{ $type['color'] }}"
+                                />
+                            </div>
+                        @empty
+                            <span class="text-[12.5px] text-faint">Nenhum arquivo encontrado nas contas conectadas.</span>
+                        @endforelse
+                    </div>
+                </div>
+
+                <div class="bg-white border border-line rounded-[14px] px-5 pt-4.5 pb-2 flex flex-col gap-1">
+                    <div class="text-[13px] font-semibold tracking-[-0.012em] pb-2">Atividade recente</div>
+
+                    @forelse ($recentActivity as $event)
+                        <div class="flex items-center gap-2.75 py-2.5 border-t border-divider">
+                            <span class="size-1.75 shrink-0 rounded-[2px]" style="background: {{ $event['color'] }}"></span>
+                            <span class="flex-1 min-w-0 text-[12.5px] truncate">{{ $event['text'] }}</span>
+                            <span class="font-mono text-[11px] text-faint whitespace-nowrap">{{ $event['time'] }}</span>
+                        </div>
+                    @empty
+                        <span class="py-2.5 text-[12.5px] text-faint">Nenhuma atividade recente.</span>
+                    @endforelse
+                </div>
+            </section>
         </div>
     </div>
 
