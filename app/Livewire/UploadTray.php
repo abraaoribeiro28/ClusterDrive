@@ -36,6 +36,7 @@ class UploadTray extends Component
         ]);
 
         Cache::forget('storageTotals');
+        Cache::forget('driveFiles');
     }
 
     public function fail(int $id, string $error = ''): void

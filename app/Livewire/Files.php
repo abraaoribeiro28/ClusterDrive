@@ -6,6 +6,7 @@ use App\Models\ConnectedDrive;
 use App\Services\DriveService;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -61,6 +62,9 @@ class Files extends Component
     {
         $this->perPage = self::PAGE_SIZE;
     }
+
+    #[On('uploads-finished')]
+    public function refreshFiles(): void {}
 
     public function confirmTrash(int $driveId, string $fileId, string $name): void
     {
