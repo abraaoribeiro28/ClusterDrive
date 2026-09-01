@@ -11,12 +11,12 @@
         <div class="flex flex-col gap-px min-w-0 sm:min-w-32.5">
             <div class="font-semibold tracking-[-0.022em]">Arquivos</div>
             {{-- no mobile a contagem já aparece logo abaixo, no corpo --}}
-            <div class="max-sm:hidden text-[11.5px] text-subtle">
+            <div @class(['max-sm:hidden text-[11.5px] text-subtle', 'hidden' => ! count($accounts)])>
                 {{ number_format($totalFiles, 0, ',', '.') }} {{ $totalFiles === 1 ? 'arquivo' : 'arquivos' }} em {{ count($accounts) }} {{ count($accounts) === 1 ? 'conta' : 'contas' }}
             </div>
         </div>
 
-        <div class="order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:max-w-100 sm:ml-auto">
+        <div @class(['order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:max-w-100 sm:ml-auto', 'hidden' => ! count($accounts)])>
             <flux:input
                 size="sm"
                 icon="magnifying-glass"
@@ -25,7 +25,7 @@
             />
         </div>
 
-        <div class="ml-auto sm:ml-0 flex items-center gap-0.5 p-0.75 rounded-[10px] bg-hover">
+        <div @class(['ml-auto sm:ml-0 flex items-center gap-0.5 p-0.75 rounded-[10px] bg-hover', 'hidden' => ! count($accounts)])>
             @foreach (['lista' => 'Lista', 'grade' => 'Grade'] as $mode => $label)
                 <button
                     type="button"
@@ -49,6 +49,10 @@
             'x-on:dblclick' => 'clearTimeout(clickTimer); $wire.preview('.Js::from($file['id']).')',
         ]);
     @endphp
+
+    @if (! count($accounts))
+        <x-empty-accounts />
+    @else
 
     <div class="flex-1 overflow-y-auto">
         <div class="px-4 sm:px-6 pt-4.5 pb-8 flex flex-col gap-3.5">
@@ -266,6 +270,8 @@
             @endif
         </div>
     </div>
+
+    @endif
 
     <flux:modal name="preview-file" variant="bare" class="w-[min(1080px,calc(100vw-3rem))]">
         @if ($previewing)

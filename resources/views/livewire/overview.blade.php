@@ -42,18 +42,24 @@
         <form
             action="{{ route('dashboard.files') }}"
             method="GET"
-            class="order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:max-w-100 sm:ml-auto"
+            @class(['order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:max-w-100 sm:ml-auto', 'hidden' => ! $drivesQuotas['totalAccounts']])
         >
             <flux:input size="sm" icon="magnifying-glass" name="q" placeholder="Buscar em todas as contas…" />
         </form>
 
-        <flux:modal.trigger name="uploader">
-            <flux:button size="sm" variant="primary" icon="arrow-up-tray" class="ml-auto sm:ml-0 cursor-pointer">
-                <span class="max-sm:hidden">Enviar arquivos</span>
-                <span class="sm:hidden">Enviar</span>
-            </flux:button>
-        </flux:modal.trigger>
+        @if ($drivesQuotas['totalAccounts'])
+            <flux:modal.trigger name="uploader">
+                <flux:button size="sm" variant="primary" icon="arrow-up-tray" class="ml-auto sm:ml-0 cursor-pointer">
+                    <span class="max-sm:hidden">Enviar arquivos</span>
+                    <span class="sm:hidden">Enviar</span>
+                </flux:button>
+            </flux:modal.trigger>
+        @endif
     </header>
+
+    @if (! $drivesQuotas['totalAccounts'])
+        <x-empty-accounts />
+    @else
 
     <div class="flex-1 overflow-y-auto">
         <div class="px-4 sm:px-6 pt-5.5 pb-8 flex flex-col gap-4">
@@ -213,6 +219,8 @@
             </section>
         </div>
     </div>
+
+    @endif
 
     <flux:modal name="disconnect-drive" variant="bare" class="w-105 max-w-[calc(100vw-4rem)]">
         <div class="flex flex-col bg-white rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]">
