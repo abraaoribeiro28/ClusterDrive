@@ -33,9 +33,9 @@
             <div class="font-semibold tracking-[-0.022em]">Visão geral</div>
         </div>
 
-        <div class="flex-1 max-w-100 ml-auto">
-            <flux:input size="sm" icon="magnifying-glass" placeholder="Buscar em todas as contas…" />
-        </div>
+        <form action="{{ route('dashboard.files') }}" method="GET" class="flex-1 max-w-100 ml-auto">
+            <flux:input size="sm" icon="magnifying-glass" name="q" placeholder="Buscar em todas as contas…" />
+        </form>
 
         <flux:modal.trigger name="uploader">
             <flux:button size="sm" variant="primary" icon="arrow-up-tray" class="cursor-pointer">

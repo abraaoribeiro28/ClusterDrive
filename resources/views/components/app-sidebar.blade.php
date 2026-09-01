@@ -1,15 +1,3 @@
-@props([
-    // dados de demonstração — trocar pela fonte real depois
-    'quotaGb' => 15,
-    'fileCount' => '1.284',
-    'accounts' => [
-        ['email' => 'arthur@gmail.com', 'used' => 12.4, 'hue' => 262],
-        ['email' => 'arthur.work@gmail.com', 'used' => 9.8, 'hue' => 32],
-        ['email' => 'financeiro.adac@gmail.com', 'used' => 4.2, 'hue' => 158],
-        ['email' => 'midia.adac@gmail.com', 'used' => 14.1, 'hue' => 320],
-    ],
-])
-
 @php
     use App\Services\DriveService;
 
@@ -17,29 +5,9 @@
 
     $drivesQuotes = $driveService->getStorageTotals();
 
-
-
-    $gb = fn ($n) => number_format($n, 1, ',', '.') . ' GB';
-
-    $accounts = collect($accounts)->map(function ($a) use ($quotaGb) {
-        $pct = $a['used'] / $quotaGb * 100;
-
-        return [...$a,
-            'color' => "oklch(0.63 0.16 {$a['hue']})",
-            'short' => str_replace('@gmail.com', '', $a['email']),
-            'pct' => $pct,
-            'pctClass' => $pct >= 90 ? 'text-warn' : ($pct >= 75 ? 'text-attn' : 'text-faint'),
-        ];
-    });
-
-    $poolCap = $accounts->count() * $quotaGb;
-    $poolUsed = $accounts->sum('used');
-    $poolPct = $poolCap ? $poolUsed / $poolCap * 100 : 0;
-
     $nav = [
-        ['label' => 'Visão geral', 'href' => route('dashboard.overview'), 'current' => request()->routeIs('dashboard.overview'), 'count' => null],
-        ['label' => 'Arquivos', 'href' => route('dashboard.files'), 'current' => request()->routeIs('dashboard.files'), 'count' => null],
-        ['label' => 'Contas', 'href' => '#', 'current' => false, 'count' => (string) $accounts->count()],
+        ['label' => 'Visão geral', 'href' => route('dashboard.overview'), 'current' => request()->routeIs('dashboard.overview')],
+        ['label' => 'Arquivos', 'href' => route('dashboard.files'), 'current' => request()->routeIs('dashboard.files')],
     ];
 @endphp
 
@@ -58,14 +26,10 @@
             <flux:navlist.item
                 :href="$item['href']"
                 :current="$item['current']"
+                wire:navigate
                 class="h-9.5! px-2.75! rounded-lg text-ink-soft! data-current:bg-brand-soft! data-current:font-semibold"
             >
-                <span class="flex items-center justify-between gap-2 text-sm">
-                    <span>{{ $item['label'] }}</span>
-                    @if ($item['count'])
-                        <span class="font-mono text-xs opacity-60">{{ $item['count'] }}</span>
-                    @endif
-                </span>
+                <span class="text-sm">{{ $item['label'] }}</span>
             </flux:navlist.item>
         @endforeach
     </flux:navlist>
