@@ -194,7 +194,7 @@ class DriveService
                             'orderBy' => 'modifiedTime desc',
                             'pageSize' => min(1000, $maxPerDrive - $fetched),
                             'pageToken' => $pageToken,
-                            'fields' => 'nextPageToken, files(id,name,size,modifiedTime,webViewLink,thumbnailLink)',
+                            'fields' => 'nextPageToken, files(id,name,size,modifiedTime,webViewLink,thumbnailLink,mimeType)',
                         ]);
                     } catch (\Exception $e) {
                         Log::error("Erro ao listar arquivos do drive {$drive->email}: ".$e->getMessage());
@@ -214,6 +214,7 @@ class DriveService
                             'modified_at' => $modifiedAt->getTimestamp(),
                             'link' => $file->getWebViewLink(),
                             'thumb' => $file->getThumbnailLink(),
+                            'mime' => $file->getMimeType(),
                             'drive_id' => $drive->id,
                             'email' => $drive->email,
                             'color' => $drive->color,

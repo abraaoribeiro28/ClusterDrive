@@ -2,6 +2,7 @@
     class="flex flex-col h-full min-h-0"
     x-on:trash-confirm.window="$flux.modal('trash-file').show()"
     x-on:trash-done.window="$flux.modal('trash-file').close()"
+    x-on:preview-open.window="$flux.modal('preview-file').show()"
 >
 
     <header class="shrink-0 px-4 py-3 sm:px-6 sm:py-0 sm:h-16 flex flex-wrap items-center gap-3 sm:gap-4.5 bg-white border-b border-line">
@@ -40,6 +41,14 @@
             @endforeach
         </div>
     </header>
+
+    @php
+        $openable = fn ($file) => new Illuminate\View\ComponentAttributeBag([
+            'x-data' => '{ clickTimer: null }',
+            'x-on:click' => 'clearTimeout(clickTimer); clickTimer = setTimeout(() => $wire.toggleSelect('.Js::from($file['id']).', '.$file['drive_id'].'), 180)',
+            'x-on:dblclick' => 'clearTimeout(clickTimer); $wire.preview('.Js::from($file['id']).')',
+        ]);
+    @endphp
 
     <div class="flex-1 overflow-y-auto">
         <div class="px-4 sm:px-6 pt-4.5 pb-8 flex flex-col gap-3.5">
@@ -101,14 +110,31 @@
                 </div>
             </section>
 
+            @if ($selected)
+                <section class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-brand bg-accent-soft">
+                    <span class="text-[12.5px] font-medium text-brand">
+                        {{ count($selected) }} {{ count($selected) === 1 ? 'selecionado' : 'selecionados' }}
+                    </span>
+
+                    <button type="button" wire:click="clearSelection" class="ml-auto text-[12.5px] font-medium text-subtle cursor-pointer hover:text-ink">
+                        Limpar
+                    </button>
+                </section>
+            @endif
+
             @if ($files && $view === 'grade')
                 <section class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(196px,1fr))] gap-3.5">
                     @foreach ($files as $file)
                         <div
                             wire:key="card-{{ $file['id'] }}"
-                            class="relative flex flex-col gap-2.25 p-2.5 bg-white border border-line rounded-[14px] transition-colors hover:border-brand"
+                            {{ $openable($file) }}
+                            @class([
+                                'relative flex flex-col gap-2.25 p-2.5 bg-white border rounded-[14px] cursor-pointer select-none transition-colors',
+                                'border-brand ring-2 ring-brand/25' => isset($selected[$file['id']]),
+                                'border-line hover:border-brand' => ! isset($selected[$file['id']]),
+                            ])
                         >
-                            <a href="{{ $file['link'] }}" target="_blank" class="flex flex-col gap-2.25 min-w-0">
+                            <div class="flex flex-col gap-2.25 min-w-0">
                                 <div
                                     class="relative h-26 overflow-hidden rounded-[10px] flex items-center justify-center border-t-[3px]"
                                     style="border-top-color: {{ $file['color'] }}; background: repeating-linear-gradient(135deg, oklch(0.968 0.004 258) 0 8px, oklch(0.948 0.004 258) 8px 16px)"
@@ -128,7 +154,7 @@
                                 </div>
 
                                 <div class="truncate text-[13px] font-medium">{{ $file['name'] }}</div>
-                            </a>
+                            </div>
 
                             <div class="flex items-center justify-between gap-2">
                                 <span class="flex items-center gap-1.5 min-w-0">
@@ -138,7 +164,7 @@
                                 <span class="font-mono text-[11.5px] text-muted">{{ $file['size'] }}</span>
                             </div>
 
-                            <div class="absolute top-4 right-4">
+                            <div class="absolute top-4 right-4" x-on:click.stop x-on:dblclick.stop>
                                 <x-file-actions :file="$file" button-class="bg-white! border! border-line! shadow-xs" />
                             </div>
                         </div>
@@ -166,7 +192,15 @@
                 </div>
 
                 @foreach ($files as $file)
-                    <div wire:key="{{ $file['id'] }}" class="grid grid-cols-[1fr_88px_40px] sm:grid-cols-[1fr_200px_96px_120px_40px] gap-3 px-4 sm:px-4.5 py-3 items-center border-b border-divider last:border-b-0 transition-colors hover:bg-hover">
+                    <div
+                        wire:key="{{ $file['id'] }}"
+                        {{ $openable($file) }}
+                        @class([
+                            'grid grid-cols-[1fr_88px_40px] sm:grid-cols-[1fr_200px_96px_120px_40px] gap-3 px-4 sm:px-4.5 py-3 items-center border-b border-divider last:border-b-0 cursor-pointer select-none transition-colors',
+                            'bg-accent-soft' => isset($selected[$file['id']]),
+                            'hover:bg-hover' => ! isset($selected[$file['id']]),
+                        ])
+                    >
                         <div class="flex items-center gap-3 min-w-0">
                             <span class="relative size-7.5 shrink-0 rounded-lg bg-hover text-ink-soft flex items-center justify-center font-mono text-[9px] font-bold">
                                 {{ $file['ext'] }}
@@ -184,7 +218,7 @@
 
                         <div class="max-sm:hidden text-[12.5px] text-muted">{{ $file['modified'] }}</div>
 
-                        <div class="flex justify-end">
+                        <div class="flex justify-end" x-on:click.stop x-on:dblclick.stop>
                             <x-file-actions :file="$file" />
                         </div>
                     </div>
@@ -220,6 +254,106 @@
             @endif
         </div>
     </div>
+
+    <flux:modal name="preview-file" variant="bare" class="w-[min(1080px,calc(100vw-3rem))]">
+        @if ($previewing)
+            @php
+                $mime = $previewing['mime'] ?? '';
+                $stream = route('files.download', [$previewing['drive_id'], $previewing['id']]).'?inline=1';
+                $image = ($previewing['thumb'] ?? null) ? str_replace('=s220', '=s1600', $previewing['thumb']) : $stream;
+            @endphp
+
+            <div
+                wire:key="preview-{{ $previewing['id'] }}"
+                x-data="{ loaded: false }"
+                class="flex flex-col h-[80vh] max-h-[calc(100vh-3rem)] bg-white rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]"
+            >
+                <div class="shrink-0 flex items-center gap-3 px-5 py-3.5 border-b border-divider">
+                    <span class="size-7.5 shrink-0 rounded-lg bg-hover text-ink-soft flex items-center justify-center font-mono text-[9px] font-bold">
+                        {{ $previewing['ext'] }}
+                    </span>
+
+                    <div class="flex flex-col min-w-0">
+                        <div class="truncate text-[13.5px] font-medium">{{ $previewing['name'] }}</div>
+                        <div class="text-[11.5px] text-subtle">
+                            {{ $previewing['size'] }} · {{ str_replace('@gmail.com', '', $previewing['email']) }}
+                        </div>
+                    </div>
+
+                    <div class="ml-auto flex items-center gap-2">
+                        <flux:button size="xs" variant="ghost" icon="arrow-down-tray" class="cursor-pointer max-sm:hidden" href="{{ route('files.download', [$previewing['drive_id'], $previewing['id']]) }}">
+                            Baixar
+                        </flux:button>
+                        <flux:button size="xs" variant="ghost" icon="arrow-top-right-on-square" class="cursor-pointer max-sm:hidden" href="{{ $previewing['link'] }}" target="_blank">
+                            Abrir no Drive
+                        </flux:button>
+                        <flux:modal.close>
+                            <flux:button size="xs" variant="ghost" square icon="x-mark" class="cursor-pointer" />
+                        </flux:modal.close>
+                    </div>
+                </div>
+
+                <div class="relative flex-1 min-h-0 flex items-center justify-center overflow-hidden bg-canvas">
+                    @php
+                        $renderable = str_starts_with($mime, 'image/')
+                            || str_starts_with($mime, 'video/')
+                            || str_starts_with($mime, 'audio/')
+                            || $mime === 'application/pdf'
+                            || str_starts_with($mime, 'text/');
+                    @endphp
+
+                    @if ($renderable)
+                        <div x-show="! loaded" class="absolute inset-0 flex items-center justify-center bg-canvas">
+                            <span class="size-7 rounded-full border-2 border-line border-t-brand animate-spin"></span>
+                        </div>
+                    @endif
+
+                    @if (str_starts_with($mime, 'image/'))
+                        <img
+                            src="{{ $image }}"
+                            alt="{{ $previewing['name'] }}"
+                            x-on:load="loaded = true"
+                            x-on:error="loaded = true"
+                            x-bind:class="loaded || 'opacity-0'"
+                            class="max-h-full max-w-full object-contain"
+                        >
+                    @elseif (str_starts_with($mime, 'video/'))
+                        <video
+                            src="{{ $stream }}"
+                            controls
+                            x-on:loadeddata="loaded = true"
+                            x-on:error="loaded = true"
+                            class="max-h-full max-w-full"
+                        ></video>
+                    @elseif (str_starts_with($mime, 'audio/'))
+                        <audio src="{{ $stream }}" controls x-on:loadeddata="loaded = true" x-on:error="loaded = true" class="w-2/3"></audio>
+                    @elseif ($mime === 'application/pdf' || str_starts_with($mime, 'text/'))
+                        <iframe
+                            src="{{ $stream }}"
+                            title="{{ $previewing['name'] }}"
+                            x-on:load="loaded = true"
+                            class="size-full bg-white"
+                        ></iframe>
+                    @else
+                        {{-- gdocs, zip e afins não têm stream renderável --}}
+                        <div class="flex flex-col items-center gap-1.5 px-6 text-center">
+                            <span class="text-[13.5px] font-medium">Sem pré-visualização para {{ $previewing['ext'] }}</span>
+                            <span class="text-[12.5px] text-subtle">Baixe o arquivo ou abra no Drive.</span>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="sm:hidden shrink-0 flex gap-2 px-5 py-3 border-t border-divider bg-canvas">
+                    <flux:button size="xs" variant="ghost" icon="arrow-down-tray" class="cursor-pointer" href="{{ route('files.download', [$previewing['drive_id'], $previewing['id']]) }}">
+                        Baixar
+                    </flux:button>
+                    <flux:button size="xs" variant="ghost" icon="arrow-top-right-on-square" class="cursor-pointer" href="{{ $previewing['link'] }}" target="_blank">
+                        Abrir no Drive
+                    </flux:button>
+                </div>
+            </div>
+        @endif
+    </flux:modal>
 
     <flux:modal name="trash-file" variant="bare" class="w-105 max-w-[calc(100vw-4rem)]">
         <div class="flex flex-col bg-white rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]">

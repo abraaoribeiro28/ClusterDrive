@@ -30,6 +30,11 @@ class Files extends Component
 
     public ?array $pendingTrash = null;
 
+    public ?array $previewing = null;
+
+    /** @var array<string, int> id do arquivo => id do drive */
+    public array $selected = [];
+
     public int $perPage = self::PAGE_SIZE;
 
     private const PAGE_SIZE = 50;
@@ -51,6 +56,35 @@ class Files extends Component
     {
         $this->account = ($email !== '' && $this->account === $email) ? '' : $email;
         $this->perPage = self::PAGE_SIZE;
+    }
+
+    public function toggleSelect(string $fileId, int $driveId): void
+    {
+        if (isset($this->selected[$fileId])) {
+            unset($this->selected[$fileId]);
+
+            return;
+        }
+
+        $this->selected[$fileId] = $driveId;
+    }
+
+    public function clearSelection(): void
+    {
+        $this->selected = [];
+    }
+
+    public function preview(string $fileId): void
+    {
+        $file = collect(app(DriveService::class)->listFiles())->firstWhere('id', $fileId);
+
+        if (! $file) {
+            return;
+        }
+
+        $this->previewing = $file;
+
+        $this->dispatch('preview-open');
     }
 
     public function loadMore(): void
