@@ -222,8 +222,8 @@
 
     @endif
 
-    <flux:modal name="disconnect-drive" variant="bare" class="w-105 max-w-[calc(100vw-4rem)]">
-        <div class="flex flex-col bg-white rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]">
+    <flux:modal name="disconnect-drive" variant="bare" class="w-105 max-w-[calc(100vw-4rem)] rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]">
+        <div class="flex flex-col bg-white">
             <div class="flex flex-col gap-1.5 px-6 pt-5.25 pb-4.5">
                 <div class="text-[17px] font-semibold tracking-[-0.024em]">Desconectar conta?</div>
                 <div class="text-[12.5px] text-muted leading-relaxed">

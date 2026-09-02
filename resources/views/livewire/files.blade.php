@@ -273,7 +273,7 @@
 
     @endif
 
-    <flux:modal name="preview-file" variant="bare" class="w-[min(1080px,calc(100vw-3rem))]">
+    <flux:modal name="preview-file" variant="bare" class="w-[min(1080px,calc(100vw-3rem))] rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]">
         @if ($previewing)
             @php
                 $mime = $previewing['mime'] ?? '';
@@ -284,7 +284,7 @@
             <div
                 wire:key="preview-{{ $previewing['id'] }}"
                 x-data="{ loaded: false }"
-                class="flex flex-col h-[80vh] max-h-[calc(100vh-3rem)] bg-white rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]"
+                class="flex flex-col h-[80vh] max-h-[calc(100vh-3rem)] bg-white"
             >
                 <div class="shrink-0 flex items-center gap-3 px-5 py-3.5 border-b border-divider">
                     <span class="size-7.5 shrink-0 rounded-lg bg-hover text-ink-soft flex items-center justify-center font-mono text-[9px] font-bold">
@@ -373,8 +373,8 @@
         @endif
     </flux:modal>
 
-    <flux:modal name="trash-file" variant="bare" class="w-105 max-w-[calc(100vw-4rem)]">
-        <div class="flex flex-col bg-white rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]">
+    <flux:modal name="trash-file" variant="bare" class="w-105 max-w-[calc(100vw-4rem)] rounded-[18px] overflow-hidden shadow-[0_24px_60px_oklch(0.2_0.02_262/0.3)]">
+        <div class="flex flex-col bg-white">
             @php
                 $trashCount = count($pendingTrash['files'] ?? []);
             @endphp
