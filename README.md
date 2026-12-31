@@ -20,7 +20,7 @@ Várias contas do Google Drive em um painel só: espaço somado, arquivos juntos
 
 Cada conta gratuita do Google tem 15 GB. Com várias, uma lota enquanto outra sobra, e achar um arquivo exige entrar em uma por uma. O ClusterDrive conecta todas e as trata como um só espaço de armazenamento.
 
-É um projeto de estudo, feito para rodar na sua própria máquina, com um único administrador por instalação. Os dados das imagens são fictícios.
+O código é aberto e feito para rodar na sua própria máquina, com um único administrador por instalação. Os dados das imagens são fictícios.
 
 ## Destaques
 
